@@ -14,7 +14,7 @@ algo de óxido y musgo. Fondo TRANSPARENTE (o magenta #FF00FF sólido para recor
 
 | Archivo | Tamaño (px) | Qué pedir |
 |---|---|---|
-| `base_bloque.png` | 512 × 320 | Pieza de 9 cortes para pisos y techos: borde de placas de metal de **48 px** en los 4 lados (arriba más claro, con remaches y una línea cian) y **centro totalmente negro**. El borde de arriba debe poder repetirse a lo ancho sin costura. |
+| `base_bloque.png` | 512 × 320 | Pieza de 9 cortes para pisos y techos, borde de **48 px**: arriba placa clara con remaches y línea cian (el piso), abajo placa más oscura con línea cian tenue (la cara del techo), lados con placas verticales. El **centro (416 × 224) se repite**: paneles de máquina oscuros que deben empatar sin costura en las 4 direcciones (antes era negro y los bloques gruesos se veían como huecos). |
 | `base_fondo.png` | 512 × 512 | Pared interior oscura con paneles, juntas y una tubería; **debe repetirse sin costura** en las 4 direcciones; poco contraste. |
 | `base_plat.png` | 420 × 120 | Plataforma de rejilla de metal con placa arriba y celosía abajo, dos soportes. |
 | `base_tubo.png` | 512 × 90 | Tubería horizontal con bridas; que se repita a lo ancho. |

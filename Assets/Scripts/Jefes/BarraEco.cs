@@ -35,6 +35,8 @@ namespace PrimalEcho
         public static event System.Action Usado;
         /// <summary>Texto grande en el centro de la pantalla (tutoriales). null = nada.</summary>
         public static string AvisoCentral;
+        private HoloText aviso;
+        private string avisoTexto;
         /// <summary>Deja el Destello listo ya (para tutoriales).</summary>
         public static void PrepararDestello() => listoEn = 0f;
         private const float RadioBloqueo = 6f;
@@ -190,32 +192,27 @@ namespace PrimalEcho
 
         private void OnGUI()
         {
+            HudEstilo.EmpezarGUI(); // dibuja dentro de la imagen del juego (sin las franjas negras)
             if (pixel == null) return;
             // Fogonazo blanco en toda la pantalla
             if (destelloPantalla > 0.001f)
             {
                 Color o = GUI.color;
                 GUI.color = new Color(1f, 1f, 0.95f, destelloPantalla);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), pixel);
+                GUI.DrawTexture(new Rect(0, 0, HudEstilo.AnchoPantalla, HudEstilo.AltoPantalla), pixel);
                 GUI.color = o;
             }
             if (!string.IsNullOrEmpty(AvisoCentral))
             {
-                var grande = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 26, fontStyle = FontStyle.Bold, wordWrap = true };
+                // Aviso grande con el panel de los carteles; parpadea para llamar la atención
+                if (aviso == null || avisoTexto != AvisoCentral) { avisoTexto = AvisoCentral; aviso = new HoloText(AvisoCentral, 230); }
+                int uiA = HoloText.Scale;
                 float a = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
-                var caja = new Rect(Screen.width * 0.15f, Screen.height * 0.18f, Screen.width * 0.7f, 90f);
-                Color o = GUI.color;
-                GUI.color = new Color(0f, 0f, 0f, 0.55f);
-                GUI.DrawTexture(caja, pixel);
-                GUI.color = o;
-                grande.normal.textColor = new Color(0f, 0f, 0f, 0.8f);
-                GUI.Label(new Rect(caja.x + 2f, caja.y + 2f, caja.width, caja.height), AvisoCentral, grande);
-                grande.normal.textColor = new Color(1f, 0.95f, 0.6f, a);
-                GUI.Label(caja, AvisoCentral, grande);
+                aviso.Draw((HudEstilo.AnchoPantalla - aviso.Width(uiA)) / 2f, HudEstilo.AltoPantalla * 0.18f, uiA, a, HoloText.Orange);
             }
             if (KiroCompanero.Actual == null) return;
 
-            float s = 18f, x = 24f, y = Screen.height - 46f;
+            float s = 18f, x = 24f, y = HudEstilo.AltoPantalla - 46f;
             Color old = GUI.color;
             // Destello: barra de recarga
             float w = 3 * (s + 8f) - 8f;
@@ -234,10 +231,9 @@ namespace PrimalEcho
                 GUI.DrawTexture(r, pixel);
             }
             GUI.color = old;
-            var st = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold };
-            st.normal.textColor = Cargas > 0 ? new Color(0.6f, 1f, 1f) : listo ? new Color(1f, 0.97f, 0.75f) : new Color(0.7f, 0.7f, 0.7f);
+            Color colorTexto = Cargas > 0 ? HudEstilo.Cyan : listo ? HudEstilo.Naranja : HudEstilo.Apagado;
             string texto = Cargas > 0 ? "PULSO  RB / Q" : listo ? "DESTELLO  RB / Q" : "DESTELLO...";
-            GUI.Label(new Rect(x + MaxCargas * (s + 8f) + 6f, y - 4f, 200f, 22f), texto, st);
+            HudEstilo.Escribir(texto, x + MaxCargas * (s + 8f) + 6f, y + s / 2f - 4 * HudEstilo.Ui, HudEstilo.Ui, colorTexto);
         }
     }
 

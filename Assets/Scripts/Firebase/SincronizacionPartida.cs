@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,6 +15,7 @@ namespace PrimalEcho
     {
         private const string PrefCheckpoint = "PrimalEcho_Checkpoint_v1";
         private const string PrefNivelActual = "PrimalEcho_NivelActual_v1";
+        private const string PrefCheckpointNivel = "PrimalEcho_CheckpointNivel_v1";   // escena a la que pertenece el checkpoint
         private const string PrefJefes = "PrimalEcho_JefesDerrotados_v1";
         private const string PrefCorazonesMax = "PrimalEcho_CorazonesMax_v1";
         private const string PrefPendiente = "PrimalEcho_GuardadoPendiente_v1";
@@ -53,6 +55,43 @@ namespace PrimalEcho
 
         /// <summary>Último checkpoint encendido guardado localmente.</summary>
         public static string UltimoCheckpoint => Instancia != null ? Instancia.ultimoCheckpoint : PlayerPrefs.GetString(PrefCheckpoint, "");
+
+        /// <summary>Escena donde se quedó el jugador ("" si no hay partida).</summary>
+        public static string NivelGuardado => Instancia != null ? Instancia.ultimoNivel : PlayerPrefs.GetString(PrefNivelActual, "");
+
+        /// <summary>Lo pone el menú al elegir "Continuar": al cargar el nivel, Kael aparece en su último checkpoint.</summary>
+        public static bool ContinuarEnCheckpoint { get; set; }
+
+        /// <summary>True si este nivel empezó en un checkpoint guardado (el tutorial salta los pasos ya hechos).</summary>
+        public static bool Restaurado { get; private set; }
+
+        /// <summary>Hay una partida guardada en esta computadora (para el botón "Continuar").</summary>
+        public static bool HayPartidaGuardada => !string.IsNullOrEmpty(NivelGuardado);
+
+        /// <summary>
+        /// Borra el progreso para empezar de cero: nivel, checkpoint, jefes, corazones, brazalete y llave.
+        /// Si hay sesión, también deja la partida de la nube en el inicio.
+        /// </summary>
+        public static void NuevaPartida(string escenaInicial)
+        {
+            var inst = Instancia;
+            PlayerPrefs.DeleteKey(PrefCheckpoint);
+            PlayerPrefs.DeleteKey(PrefCheckpointNivel);
+            PlayerPrefs.DeleteKey(PrefJefes);
+            PlayerPrefs.DeleteKey(PrefCorazonesMax);
+            PlayerPrefs.DeleteKey(PrefPendiente);
+            PlayerPrefs.DeleteKey("PrimalEcho_Brazalete_v1"); // inventario y mejoras del brazalete
+            LabKey.Has = false;
+            PlayerPrefs.SetString(PrefNivelActual, escenaInicial ?? "");
+            PlayerPrefs.Save();
+            if (inst == null) return;
+            inst.ultimoCheckpoint = "";
+            inst.ultimoNivel = escenaInicial ?? "";
+            inst.jefesDerrotados.Clear();
+            inst.subidaProgramada = false;
+            inst.nivelPendienteOverride = null;
+            if (GuardadoNube.Disponible) inst.EjecutarSubida(escenaInicial);
+        }
 
         /// <summary>True si la última subida a Firestore falló y está pendiente de reintento.</summary>
         public static bool HayGuardadoPendiente => PlayerPrefs.GetInt(PrefPendiente, 0) == 1;
@@ -132,6 +171,12 @@ namespace PrimalEcho
         private void AlCargarEscena(Scene escena, LoadSceneMode modo)
         {
             if (modo != LoadSceneMode.Single) return;
+            Restaurado = false;
+            bool continuar = ContinuarEnCheckpoint;
+            ContinuarEnCheckpoint = false;
+            if (continuar && EsEscenaJugable(escena.name) && !string.IsNullOrEmpty(ultimoCheckpoint)
+                && (PlayerPrefs.GetString(PrefCheckpointNivel, "") == escena.name || PlayerPrefs.GetString(PrefCheckpointNivel, "") == ""))
+                RestaurarCheckpoint(ultimoCheckpoint);
             if (EsEscenaJugable(escena.name))
             {
                 ultimoNivel = escena.name;
@@ -151,6 +196,7 @@ namespace PrimalEcho
             {
                 inst.ultimoCheckpoint = label;
                 PlayerPrefs.SetString(PrefCheckpoint, label);
+                PlayerPrefs.SetString(PrefCheckpointNivel, SceneManager.GetActiveScene().name);
             }
             inst.ActualizarMetadatosEscena();
             PlayerPrefs.Save();
@@ -281,6 +327,55 @@ namespace PrimalEcho
             return datos;
         }
 
+        // ------------------------------------------------------------------ continuar en el checkpoint
+
+        /// <summary>Pone a Kael en la farola guardada, con la cámara y Kiro, y quita lo que ya pasó de la historia.</summary>
+        private static void RestaurarCheckpoint(string label)
+        {
+            JungleCheckpoint farola = null;
+            foreach (var c in FindObjectsByType<JungleCheckpoint>(FindObjectsSortMode.None))
+                if (c.Label == label) { farola = c; break; }
+            var kael = FindFirstObjectByType<PlayerController>();
+            if (farola == null || kael == null) return;
+
+            Vector3 destino = farola.transform.position + Vector3.up * 0.3f;
+            Vector3 delta = destino - kael.transform.position;
+            kael.transform.position = destino;
+            if (kael.TryGetComponent(out Rigidbody2D rb)) { rb.position = destino; rb.linearVelocity = Vector2.zero; }
+            if (kael.GetComponent<KaelHealth>() != null)
+            {
+                var respawn = kael.GetComponent<KaelRespawn>();
+                if (respawn == null) respawn = kael.gameObject.AddComponent<KaelRespawn>();
+                respawn.SetCheckpoint(destino, label);
+            }
+            farola.Encender();
+
+            // La cámara salta con Kael (sin barrido desde el inicio del nivel)
+            foreach (var vcam in FindObjectsByType<CinemachineVirtualCamera>(FindObjectsSortMode.None))
+                vcam.OnTargetObjectWarped(kael.transform, delta);
+            var cam = Camera.main;
+            if (cam != null) cam.transform.position += new Vector3(delta.x, delta.y, 0f);
+
+            // NPC que ya se despidieron antes de esta farola (p. ej. Orin al principio del Nivel 1)
+            bool orinAtras = false;
+            foreach (var npc in FindObjectsByType<NpcGuardian>(FindObjectsSortMode.None))
+                if (npc.Desaparece && npc.transform.position.x < destino.x - 4f)
+                {
+                    if (npc.GetComponentInChildren<ReparacionKiro>(true) != null || SceneManager.GetActiveScene().name.StartsWith("Nivel_01")) orinAtras = true;
+                    npc.gameObject.SetActive(false);
+                }
+            // Si Kiro ya había despertado, aparece junto a Kael (y se quita el Kiro apagado)
+            if (orinAtras)
+            {
+                foreach (var r in FindObjectsByType<ReparacionKiro>(FindObjectsSortMode.None)) r.gameObject.SetActive(false);
+                KiroCompanero.Despertar(Resources.Load<Sprite>("Kiro/kiro_despierto"), destino + Vector3.left * 1.5f);
+            }
+            if (KiroCompanero.Actual != null) KiroCompanero.Actual.transform.position = destino + Vector3.left * 1.5f;
+
+            Restaurado = true;
+            LevelHUD.Notify("Continúas en · " + label, 3f);
+        }
+
         // ------------------------------------------------------------------ internos
 
         private void EjecutarSubida(string nivelOverride, Action<bool> alTerminar = null)
@@ -321,6 +416,7 @@ namespace PrimalEcho
 
             ultimoCheckpoint = datos.checkpoint ?? "";
             PlayerPrefs.SetString(PrefCheckpoint, ultimoCheckpoint);
+            if (!string.IsNullOrEmpty(datos.nivelActual)) PlayerPrefs.SetString(PrefCheckpointNivel, datos.nivelActual);
 
             jefesDerrotados.Clear();
             if (datos.jefesDerrotados != null)

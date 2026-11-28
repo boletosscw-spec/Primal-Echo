@@ -17,6 +17,7 @@ namespace PrimalEcho
         public int fragmentos, frutas, nucleos, corazonesMax;
         public List<string> mejoras = new List<string>();         // ids de BraceletSettings
         public List<string> chips = new List<string>();           // ids de los chips de memoria
+        public List<string> piezas = new List<string>();          // piezas del arco de plasma ("celula", "lente")
     }
 
     /// <summary>
@@ -47,6 +48,7 @@ namespace PrimalEcho
                 ["corazonesMax"] = p.corazonesMax,
                 ["mejoras"] = p.mejoras ?? new List<string>(),
                 ["chips"] = p.chips ?? new List<string>(),
+                ["piezas"] = p.piezas ?? new List<string>(),
                 ["actualizado"] = DateTime.UtcNow,
             };
             Escribir(campos, listo);
@@ -76,6 +78,7 @@ namespace PrimalEcho
                         corazonesMax = Entero(d, "corazonesMax"),
                         mejoras = Lista(d, "mejoras"),
                         chips = Lista(d, "chips"),
+                        piezas = Lista(d, "piezas"),
                     }, null);
                 }));
             });

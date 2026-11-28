@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -15,6 +16,32 @@ namespace PrimalEcho
         private HoloText panel;
         private Transform player;
         private float alpha;
+        private bool near;
+
+        // Solo se ve UN cartel a la vez: el más cercano a Kael (antes salían varios juntos y se enciman)
+        private static readonly List<WorldSign> all = new List<WorldSign>();
+        private static WorldSign chosen;
+        private static int chosenFrame = -1;
+        private void OnEnable() => all.Add(this);
+        private void OnDisable() => all.Remove(this);
+
+        private static WorldSign Chosen()
+        {
+            if (chosenFrame == Time.frameCount) return chosen;
+            chosenFrame = Time.frameCount;
+            float best = float.MaxValue; WorldSign pick = null;
+            foreach (var s in all)
+            {
+                if (s == null || !s.near || s.player == null) continue;
+                float d = Mathf.Abs(s.player.position.x - s.transform.position.x);
+                if (d < best) { best = d; pick = s; }
+            }
+            // El que ya se veía se queda hasta que otro esté claramente más cerca
+            if (chosen != null && chosen != pick && chosen.near && chosen.player != null
+                && Mathf.Abs(chosen.player.position.x - chosen.transform.position.x) < best + 2f) pick = chosen;
+            chosen = pick;
+            return chosen;
+        }
 
         public void Configure(string value) { text = value; panel = null; }
 
@@ -47,9 +74,10 @@ namespace PrimalEcho
 
         private void Update()
         {
-            bool near = player != null && Mathf.Abs(player.position.x - transform.position.x) < showDistance
+            near = player != null && Mathf.Abs(player.position.x - transform.position.x) < showDistance
                 && Mathf.Abs(player.position.y - transform.position.y) < 9f;
-            alpha = Mathf.MoveTowards(alpha, near ? 1f : 0f, Time.deltaTime * 3f);
+            bool visible = near && Chosen() == this && !Textos.HayTexto;
+            alpha = Mathf.MoveTowards(alpha, visible ? 1f : 0f, Time.deltaTime * 4f);
         }
 
         private void OnGUI()

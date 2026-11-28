@@ -26,8 +26,6 @@ namespace PrimalEcho
         private InputAction navigate, select;
         private bool selectRequested;
 
-        private static Font titleFont, bodyFont;
-        private static Texture2D pixel;
 
         /// <summary>Muestra la pantalla. onRetry se llama cuando el jugador elige reintentar.</summary>
         public static void Show(string checkpoint, Action retry)
@@ -124,83 +122,50 @@ namespace PrimalEcho
         private static readonly Color Cyan = new Color(0.45f, 0.95f, 1f), Ember = new Color(0.95f, 0.35f, 0.25f),
             Muted = new Color(0.62f, 0.72f, 0.7f);
 
-        private static void LoadAssets()
-        {
-            if (pixel != null) return;
-            pixel = new Texture2D(1, 1) { filterMode = FilterMode.Point };
-            pixel.SetPixel(0, 0, Color.white);
-            pixel.Apply();
-            titleFont = Resources.Load<Font>("MenuInicio/CinzelDecorative-Bold");
-            bodyFont = Resources.Load<Font>("MenuInicio/Cinzel-Bold");
-            if (titleFont == null) titleFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (bodyFont == null) bodyFont = titleFont;
-        }
-
-        private static GUIStyle Style(Font f, int size, Color c)
-        {
-            var s = new GUIStyle { font = f, fontSize = size, alignment = TextAnchor.MiddleCenter, richText = false };
-            s.normal.textColor = c;
-            return s;
-        }
-
-        private static void Shadowed(Rect r, string text, GUIStyle style, float offset)
-        {
-            Color c = style.normal.textColor;
-            style.normal.textColor = new Color(0f, 0f, 0f, c.a * 0.8f);
-            GUI.Label(new Rect(r.x + offset, r.y + offset, r.width, r.height), text, style);
-            style.normal.textColor = c;
-            GUI.Label(r, text, style);
-        }
-
         private void OnGUI()
         {
+            HudEstilo.EmpezarGUI(); // dibuja dentro de la imagen del juego (sin las franjas negras)
             if (!open) return;
-            LoadAssets();
             GUI.depth = -1000;
+            int ui = HudEstilo.Ui;
             float t = Time.unscaledTime - openedAt;
             float fade = Mathf.Clamp01(t / 0.8f);
             float textFade = Mathf.Clamp01((t - 0.35f) / 0.6f);
-            float w = Screen.width, h = Screen.height, u = h / 1080f;
+            float w = HudEstilo.AnchoPantalla, h = HudEstilo.AltoPantalla, cx = w / 2f;
 
-            // Oscurecido con viñeta: negro en los bordes, rojizo apagado al centro
-            GUI.color = new Color(0.02f, 0.01f, 0.02f, 0.82f * fade);
-            GUI.DrawTexture(new Rect(0, 0, w, h), pixel);
-            GUI.color = new Color(0.25f, 0.03f, 0.03f, 0.25f * fade);
-            GUI.DrawTexture(new Rect(0, h * 0.3f, w, h * 0.4f), pixel);
-            GUI.color = Color.white;
+            // Oscurecido con una franja rojiza apagada al centro
+            HudEstilo.Caja(new Rect(0, 0, w, h), new Color(0.02f, 0.01f, 0.02f, 0.85f), fade);
+            HudEstilo.Caja(new Rect(0, h * 0.3f, w, h * 0.4f), new Color(0.25f, 0.03f, 0.03f, 0.25f), fade);
 
-            // Título
-            var title = Style(titleFont, Mathf.RoundToInt(132 * u), new Color(Ember.r, Ember.g, Ember.b, textFade));
-            float rise = (1f - textFade) * 30f * u;
-            Shadowed(new Rect(0, h * 0.28f + rise, w, 170 * u), "GAME OVER", title, 6 * u);
+            // Título con la fuente del HUD, grande
+            int big = 5 * ui;
+            float rise = Mathf.Round((1f - textFade) * 8f) * ui;
+            float titleY = h * 0.3f + rise;
+            HudEstilo.Centrado("GAME OVER", cx, titleY, big, Ember, textFade);
 
             // Línea decorativa
-            GUI.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.6f * textFade);
-            float lineW = 520 * u * textFade;
-            GUI.DrawTexture(new Rect((w - lineW) * 0.5f, h * 0.28f + 178 * u, lineW, Mathf.Max(1f, 2 * u)), pixel);
-            GUI.color = Color.white;
-
+            float lineW = Mathf.Round(HudEstilo.Ancho("GAME OVER", big) * textFade);
+            HudEstilo.Caja(new Rect(cx - lineW / 2f, titleY + 8 * big + 6 * ui, lineW, ui), Cyan, 0.6f * textFade);
 
             if (!choosing && t < 0.9f) return;
 
-            string[] options = { "Reintentar · " + checkpointName, "Volver al menu" };
-            float y0 = h * 0.6f;
+            string[] options = { "Reintentar - " + checkpointName, "Volver al menú" };
+            float itemH = 16 * ui, y0 = h * 0.6f;
             for (int i = 0; i < options.Length; i++)
             {
-                var r = new Rect(0, y0 + i * 70 * u, w, 60 * u);
-                bool hover = r.Contains(Event.current.mousePosition) && Mathf.Abs(Event.current.mousePosition.x - w * 0.5f) < 380 * u;
-                if (hover && Event.current.type == EventType.MouseMove) selection = i;
-                if (hover && Event.current.type == EventType.MouseDown) { selection = i; Choose(i); Event.current.Use(); return; }
-
+                var r = new Rect(cx - 160 * ui, y0 + i * itemH - 3 * ui, 320 * ui, itemH);
+                Event e = Event.current;
+                if (r.Contains(e.mousePosition))
+                {
+                    if (e.type == EventType.MouseMove) selection = i;
+                    if (e.type == EventType.MouseDown) { selection = i; Choose(i); e.Use(); return; }
+                }
                 bool sel = selection == i;
-                var style = Style(bodyFont, Mathf.RoundToInt((sel ? 40 : 34) * u),
-                    sel ? new Color(Cyan.r, Cyan.g, Cyan.b, textFade) : new Color(Muted.r, Muted.g, Muted.b, 0.8f * textFade));
-                string label = sel ? "-  " + options[i] + "  -" : options[i];
-                Shadowed(r, label, style, 2 * u);
+                string label = sel ? "> " + options[i] + " <" : options[i];
+                HudEstilo.Centrado(label, cx, y0 + i * itemH, 2 * ui, sel ? Cyan : Muted, sel ? textFade : 0.85f * textFade);
             }
 
-            var hint = Style(bodyFont, Mathf.RoundToInt(22 * u), new Color(Muted.r, Muted.g, Muted.b, 0.6f * textFade));
-            GUI.Label(new Rect(0, h - 80 * u, w, 40 * u), "A / Enter  elegir      Stick / Flechas  mover", hint);
+            HudEstilo.Centrado("A / Enter  elegir     Stick / Flechas  mover", cx, h - 24 * ui, ui, Muted, 0.7f * textFade);
         }
     }
 }

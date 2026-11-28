@@ -16,6 +16,7 @@ namespace PrimalEcho
             public List<string> chipIds = new List<string>();
             public List<string> chipTitles = new List<string>();
             public List<string> chipTexts = new List<string>();
+            public List<string> pieces = new List<string>();   // piezas del ARCO DE PLASMA: "celula", "lente"
         }
 
         public const int MaxFruits = 3;
@@ -45,6 +46,25 @@ namespace PrimalEcho
 
         public void AddCore() { data.cores++; Save(); }
 
+        // ── Piezas especiales (CÉLULA DE PLASMA y LENTE DE ENFOQUE): juntas desbloquean el ARCO DE PLASMA ──
+        public const string Celula = "celula", Lente = "lente";
+        public bool HasPiece(string id) => data.pieces.Contains(id);
+        public int PieceCount => data.pieces.Count;
+        public void AddPiece(string id)
+        {
+            if (string.IsNullOrEmpty(id) || HasPiece(id)) return;
+            data.pieces.Add(id);
+            Save();
+            SincronizacionPartida.Guardar();
+        }
+
+        public bool HasPieces(BraceletUpgrade upgrade)
+        {
+            if (upgrade.requiredPieces == null) return true;
+            foreach (string p in upgrade.requiredPieces) if (!string.IsNullOrEmpty(p) && !HasPiece(p)) return false;
+            return true;
+        }
+
         public void AddChip(string id, string title, string text)
         {
             if (HasChip(id)) return;
@@ -71,6 +91,7 @@ namespace PrimalEcho
             if (data.chipIds == null) data.chipIds = new List<string>();
             if (data.chipTitles == null) data.chipTitles = new List<string>();
             if (data.chipTexts == null) data.chipTexts = new List<string>();
+            if (data.pieces == null) data.pieces = new List<string>();
             while (data.chipTitles.Count < data.chipIds.Count) data.chipTitles.Add("");
             while (data.chipTexts.Count < data.chipIds.Count) data.chipTexts.Add("");
         }
@@ -103,7 +124,7 @@ namespace PrimalEcho
         {
             if (settings == null || index < 0 || index >= settings.upgrades.Length) return false;
             var upgrade = settings.upgrades[index];
-            if (string.IsNullOrEmpty(upgrade.id) || Owns(upgrade.id) || !Available(index) || data.fragments < upgrade.cost || data.cores < upgrade.coreCost) return false;
+            if (string.IsNullOrEmpty(upgrade.id) || Owns(upgrade.id) || !Available(index) || data.fragments < upgrade.cost || data.cores < upgrade.coreCost || !HasPieces(upgrade)) return false;
             data.fragments -= Mathf.Max(0, upgrade.cost);
             data.cores -= Mathf.Max(0, upgrade.coreCost);
             data.purchased.Add(upgrade.id);
@@ -150,6 +171,7 @@ namespace PrimalEcho
             destino.nucleos = Mathf.Max(0, origen.cores);
             destino.mejoras = origen.purchased != null ? new List<string>(origen.purchased) : new List<string>();
             destino.chips = origen.chipIds != null ? new List<string>(origen.chipIds) : new List<string>();
+            destino.piezas = origen.pieces != null ? new List<string>(origen.pieces) : new List<string>();
         }
 
         private static SaveData LeerDatosPrefs()
@@ -162,6 +184,7 @@ namespace PrimalEcho
             if (d.chipIds == null) d.chipIds = new List<string>();
             if (d.chipTitles == null) d.chipTitles = new List<string>();
             if (d.chipTexts == null) d.chipTexts = new List<string>();
+            if (d.pieces == null) d.pieces = new List<string>();
             return d;
         }
 
@@ -170,6 +193,10 @@ namespace PrimalEcho
             destino.fragments = Mathf.Max(0, partida.fragmentos);
             destino.fruits = Mathf.Clamp(partida.frutas, 0, MaxFruits);
             destino.cores = Mathf.Max(0, partida.nucleos);
+            if (destino.pieces == null) destino.pieces = new List<string>();
+            if (partida.piezas != null)   // las piezas nunca se pierden: se juntan las de la nube y las locales
+                foreach (string p in partida.piezas)
+                    if (!string.IsNullOrEmpty(p) && !destino.pieces.Contains(p)) destino.pieces.Add(p);
 
             destino.purchased.Clear();
             if (partida.mejoras != null)
@@ -231,6 +258,10 @@ namespace PrimalEcho
                     case BraceletUpgradeEffect.ArrowDamage:
                         if (!TryGetComponent(out KaelShooter shooter)) continue;
                         shooter.AddDamage(amount);
+                        break;
+                    case BraceletUpgradeEffect.PlasmaArrows:
+                        if (!TryGetComponent(out KaelShooter bow)) continue;
+                        bow.EnablePlasma(amount);
                         break;
                 }
                 applied.Add(upgrade.id);

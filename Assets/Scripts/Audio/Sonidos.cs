@@ -164,12 +164,12 @@ namespace PrimalEcho
 
             // Sin archivos: sílabas sintetizadas con el tono de cada personaje
             int palabras = Mathf.Clamp(texto.Split(' ').Length, 2, 9);
-            float pausa = personaje == "orin" ? 0.13f : personaje == "kiro" ? 0.07f : 0.1f;
+            float pausa = personaje == "orin" ? 0.13f : personaje == "kiro" ? 0.07f : personaje == "nemesis" ? 0.15f : 0.1f;
             int silabas = personaje == "kiro" ? Mathf.Min(palabras, 5) : palabras;
             for (int i = 0; i < silabas; i++)
             {
                 string blip = "voz_" + personaje + "_silaba_" + Random.Range(0, 4);
-                Reproducir(blip, personaje == "kiro" ? 0.35f : 0.45f, Random.Range(0.93f, 1.08f), null, 0.03f);
+                Reproducir(blip, personaje == "kiro" ? 0.35f : personaje == "nemesis" ? 0.6f : 0.45f, personaje == "nemesis" ? Random.Range(0.85f, 1f) : Random.Range(0.93f, 1.08f), null, 0.03f);
                 ultimaVez.Remove(blip);
                 yield return new WaitForSecondsRealtime(pausa * Random.Range(0.8f, 1.25f));
             }

@@ -21,6 +21,14 @@ namespace PrimalEcho
 
         private void Awake() => SetLit(false);
 
+        public string Label => label;
+
+        /// <summary>Enciende esta farola (y apaga las demás) sin sonido: se usa al continuar la partida aquí.</summary>
+        public void Encender()
+        {
+            foreach (var cp in FindObjectsByType<JungleCheckpoint>(FindObjectsSortMode.None)) cp.SetLit(cp == this);
+        }
+
         private void OnTriggerEnter2D(Collider2D other)
         {
             var respawn = other.GetComponentInParent<KaelRespawn>();

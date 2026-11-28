@@ -45,7 +45,12 @@ namespace PrimalEcho
         private Anim current;
         private float time, speed, scale = 1f;
         private Vector3 lastPosition, visualPosition;
-        private bool ready, facingLeft;
+        private bool ready, facingLeft, mini;
+
+        // TUTORIAL: los blancos de práctica usan el arte nuevo de los jefes en chico (mini Atlas y mini Aeris)
+        private const float MiniAltoTerrestre = 2.5f;  // alto del cuadro en unidades (Atlas jefe: 3.6)
+        private const float MiniAltoVolador = 2.1f;    // (Aeris jefe: 3.0)
+        private static bool EsTutorial => SceneManager.GetActiveScene().name.Contains("Tutorial");
 
         public CentinelaTipo Tipo => tipo;
 
@@ -95,7 +100,8 @@ namespace PrimalEcho
             sprite = GetComponentInChildren<SpriteRenderer>(true);
             bool ground = tipo == CentinelaTipo.Explorador;
             if (sprite == null) { enabled = false; return; }
-            if (!ground)
+            mini = EsTutorial && CargarMini(ground);
+            if (!ground && !mini)
             {
                 var patrol = Load(tipo, "Patrulla");
                 clips = new[] { Load(tipo, "Idle"), patrol, Load(tipo, "Ataque"), Load(tipo, "Dano") };
@@ -110,10 +116,26 @@ namespace PrimalEcho
 
             sprite.flipX = false;
             sprite.sortingOrder = EnemySortingOrder; // por encima de la decoración (orden 5) y por debajo de Kael (10)
-            scale = ground ? FitGround((elite ? EliteScale : 1f) * GroundSize) : FlyerSize;
+            scale = mini ? 1f : ground ? FitGround((elite ? EliteScale : 1f) * GroundSize) : FlyerSize;
             sprite.transform.localScale = new Vector3(scale, scale, 1f);
+            if (mini) sprite.sprite = clips[0][0];
 
-            if (ground)
+            if (ground && mini)
+            {
+                // Mini Atlas: cuerpo bajo y ancho; sin el Animator del centinela viejo (lo anima Update con las hojas de Atlas)
+                Vector2 size = new Vector2(2.6f, 1.6f);
+                foreach (var box in GetComponentsInChildren<BoxCollider2D>(true))
+                {
+                    box.size = box.isTrigger ? size * 0.9f : size;
+                    box.offset = new Vector2(0f, size.y / 2f);
+                }
+                sprite.transform.localPosition = Vector3.zero;
+                walker = gameObject.AddComponent<CentinelaTerrestre>();
+                walker.Setup(sprite.transform, elite);
+                var oldAnimator = sprite.GetComponent<Animator>();
+                if (oldAnimator != null) Destroy(oldAnimator);
+            }
+            else if (ground)
             {
                 // Cuerpo bajo y ancho en lugar de la caja alta del robot
                 Vector2 size = new Vector2(1.3f, 1.1f) * scale;
@@ -128,8 +150,8 @@ namespace PrimalEcho
             }
             else
             {
-                sprite.transform.localPosition = new Vector3(0f, -FlyerDrop * scale, 0f);
-                foreach (var circle in GetComponents<CircleCollider2D>()) circle.radius = 0.55f * scale;
+                sprite.transform.localPosition = mini ? Vector3.zero : new Vector3(0f, -FlyerDrop * scale, 0f);
+                foreach (var circle in GetComponents<CircleCollider2D>()) circle.radius = mini ? 0.8f : 0.55f * scale;
                 flyer = gameObject.AddComponent<CentinelaVolador>();
                 flyer.Setup(sprite, tipo == CentinelaTipo.AlaCian);
             }
@@ -168,9 +190,10 @@ namespace PrimalEcho
             visualPosition = sprite.transform.position;
             facingLeft = sprite.transform.lossyScale.x < 0f;
 
-            if (walker != null) return;
+            if (walker != null && !mini) return;
             Anim next = feedback != null && feedback.Stunned ? Anim.Hurt
                 : flyer != null && flyer.Attacking ? Anim.Attack
+                : walker != null && walker.enabled && walker.Attacking ? Anim.Attack
                 : speed > 0.25f ? Anim.Move : Anim.Idle;
             Sprite[] frames = clips[(int)next] ?? clips[0];
             if (next != current)
@@ -182,7 +205,8 @@ namespace PrimalEcho
 
             float fps = Fps[(int)current];
             if (current == Anim.Attack) // la animación completa dura lo mismo que el ataque
-                fps = frames.Length / Mathf.Max(0.1f, flyer.AttackSeconds);
+                fps = frames.Length / Mathf.Max(0.1f, flyer != null ? flyer.AttackSeconds : walker.AttackSeconds);
+            if (mini && current != Anim.Attack) fps = current == Anim.Hurt ? 12f : 8f;
             int index = (int)(time * fps);
             bool once = current == Anim.Attack || current == Anim.Hurt;
             sprite.sprite = frames[once ? Mathf.Min(index, frames.Length - 1) : index % frames.Length];
@@ -191,7 +215,7 @@ namespace PrimalEcho
         // Al morir deja los restos con la animación de destrucción
         private void OnDestroy()
         {
-            if (!ready || quitting || (tipo != CentinelaTipo.Explorador && death == null) || !gameObject.scene.isLoaded) return;
+            if (!ready || quitting || ((tipo != CentinelaTipo.Explorador || mini) && death == null) || !gameObject.scene.isLoaded) return;
             if (ReferenceEquals(health, null) || health.Remaining > 0) return;
             var go = new GameObject("Centinela_Restos");
             go.transform.position = visualPosition;
@@ -205,13 +229,20 @@ namespace PrimalEcho
                 renderer.sharedMaterial = sprite.sharedMaterial;
             }
             float ground = visualPosition.y;
-            if (tipo != CentinelaTipo.Explorador)
+            if (tipo != CentinelaTipo.Explorador && !mini)
             {
                 var hit = Physics2D.Raycast((Vector2)visualPosition + Vector2.up * 0.2f, Vector2.down, 40f, 1 << TerrainLayer);
                 if (hit.collider != null) ground = hit.point.y;
             }
             var remains = go.AddComponent<CentinelaRestos>();
-            if (tipo == CentinelaTipo.Explorador)
+            if (mini)
+            {
+                // Los restos caen al suelo desde donde estaba
+                var hit = Physics2D.Raycast((Vector2)visualPosition + Vector2.up * 0.2f, Vector2.down, 40f, 1 << TerrainLayer);
+                if (hit.collider != null) ground = hit.point.y;
+                remains.Init(renderer, death, 10f, ground);
+            }
+            else if (tipo == CentinelaTipo.Explorador)
             {
                 var animator = CentinelaTerrestre.AddAnimator(go);
                 animator.Play("Base Layer.Muerte", 0, 0f);
@@ -219,6 +250,46 @@ namespace PrimalEcho
                 remains.InitAnimated(renderer, animator.GetCurrentAnimatorStateInfo(0).length, ground);
             }
             else remains.Init(renderer, death, 10f, ground);
+        }
+
+        // Carga las hojas de Atlas (terrestre) o Aeris (volador) para el tutorial. Falso si falta alguna.
+        private bool CargarMini(bool ground)
+        {
+            if (ground)
+            {
+                clips = new[] { LoadJefe("Atlas", "Idle", MiniAltoTerrestre, 0.04f), LoadJefe("Atlas", "Caminar", MiniAltoTerrestre, 0.04f),
+                    LoadJefe("Atlas", "Embestida", MiniAltoTerrestre, 0.04f), LoadJefe("Atlas", "Aturdido", MiniAltoTerrestre, 0.04f) };
+                death = LoadJefe("Atlas", "Muerte", MiniAltoTerrestre, 0.04f);
+            }
+            else
+            {
+                clips = new[] { LoadJefe("Aeris", "Vuelo", MiniAltoVolador, 0.5f), LoadJefe("Aeris", "Aleteo", MiniAltoVolador, 0.5f),
+                    LoadJefe("Aeris", "Picada", MiniAltoVolador, 0.5f), LoadJefe("Aeris", "Danado", MiniAltoVolador, 0.5f) };
+                death = LoadJefe("Aeris", "Muerte", MiniAltoVolador, 0.04f);
+            }
+            if (clips[0] == null) { clips = null; death = null; return false; }
+            for (int i = 1; i < clips.Length; i++) if (clips[i] == null) clips[i] = clips[0];
+            return true;
+        }
+
+        // Hojas de jefe: una fila, cuadros de 512 px de ancho (Atlas 512×296, Aeris 512×384)
+        private static Sprite[] LoadJefe(string carpeta, string clip, float altoUnidades, float pivotY)
+        {
+            string key = "mini/" + carpeta + "/" + clip + "/" + pivotY;
+            if (Cache.TryGetValue(key, out Sprite[] cached) && cached.Length > 0 && cached[0] != null) return cached;
+            var texture = Resources.Load<Texture2D>("Jefes/" + carpeta + "/" + clip);
+            if (texture == null) return null;
+            texture.filterMode = FilterMode.Point;
+            float aspecto = carpeta == "Aeris" ? 512f / 384f : 512f / 296f;
+            int count = Mathf.Max(1, Mathf.RoundToInt(texture.width / (texture.height * aspecto)));
+            float width = (float)texture.width / count;
+            float ppu = texture.height / altoUnidades;
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++)
+                frames[i] = Sprite.Create(texture, new Rect(i * width, 0f, width, texture.height), new Vector2(0.5f, pivotY), ppu,
+                    0, SpriteMeshType.FullRect);
+            Cache[key] = frames;
+            return frames;
         }
 
         private static Sprite[] Load(CentinelaTipo type, string clip)

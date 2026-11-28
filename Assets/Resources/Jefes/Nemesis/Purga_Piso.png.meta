@@ -1,0 +1,217 @@
+fileFormatVersion: 2
+guid: 41cd6b4706c44b25836e9057e9d89361
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5459834260937429597
+    second: Purga_Piso_0
+  - first:
+      213: 5739453205137513865
+    second: Purga_Piso_1
+  - first:
+      213: 4814227335728222310
+    second: Purga_Piso_2
+  - first:
+      213: 4620449769254715830
+    second: Purga_Piso_3
+  - first:
+      213: 5144838760068502615
+    second: Purga_Piso_4
+  - first:
+      213: 5490239926259569436
+    second: Purga_Piso_5
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    enableMipMap: 0
+    sRGBTexture: 1
+  isReadable: 0
+  maxTextureSize: 8192
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.270833333}
+  spritePixelsToUnits: 82.22222
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  textureType: 8
+  textureShape: 1
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 8192
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    overridden: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 8192
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    overridden: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Purga_Piso_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.270833333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37aed25d3a554bc5949a35864590ecdd
+      internalID: 5459834260937429597
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Purga_Piso_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.270833333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f932dd89a2474fa69ca7046cffdbba18
+      internalID: 5739453205137513865
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Purga_Piso_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.270833333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 460e5066924142cf833a332804a343a2
+      internalID: 4814227335728222310
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Purga_Piso_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.270833333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bef681b62295401f946134e4fa48b573
+      internalID: 4620449769254715830
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Purga_Piso_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.270833333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 008b545723984766980e5d573aa3a432
+      internalID: 5144838760068502615
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Purga_Piso_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 0
+        width: 256
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.270833333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d85e531c401f4c31b00a655e101cea99
+      internalID: 5490239926259569436
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID: 4d53a74d1ef64ea8a669bab9cd8228a3
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      Purga_Piso_0: 5459834260937429597
+      Purga_Piso_1: 5739453205137513865
+      Purga_Piso_2: 4814227335728222310
+      Purga_Piso_3: 4620449769254715830
+      Purga_Piso_4: 5144838760068502615
+      Purga_Piso_5: 5490239926259569436
+  userData:
+  assetBundleName:
+  assetBundleVariant:

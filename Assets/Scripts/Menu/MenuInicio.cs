@@ -17,7 +17,7 @@ namespace PrimalEcho
     public sealed partial class MenuInicio : MonoBehaviour
     {
         [Header("Escenas")]
-        [SerializeField] private string escenaNuevaPartida = "Cinematica_Intro";
+        [SerializeField] private string escenaNuevaPartida = "Nivel_00_Tutorial";
 
         [Header("Video de entrada (logo del estudio)")]
         [SerializeField] private VideoClip videoEstudio;
@@ -51,6 +51,18 @@ namespace PrimalEcho
             public int maximo = 64;
             public Text ui;
             public float aparicion;
+
+            // Diseño de formulario (páginas de cuenta). Si y es NaN se usa la lista normal del menú.
+            public float y = float.NaN;
+            public float ancho, alto;          // ancho > 0: la entrada es una caja (campo o botón)
+            public int tam = 40;
+            public bool boton, pequena;
+            public string placeholder = "";
+            public RectTransform raiz;
+            public CanvasGroup grupo;
+            public Image borde, relleno;
+            public Text rotulo;
+            public bool ConDiseno => !float.IsNaN(y);
         }
 
         private sealed class Mota
@@ -194,6 +206,7 @@ namespace PrimalEcho
             Image iAmuleto = Img("Amuleto", lanza, CargarSprite("amuleto", true), Vector2.zero, new Vector2(70f, 200f), Color.white);
             amuleto = iAmuleto.rectTransform;
             Anclar(amuleto, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(14f, 690f));
+            lanza.gameObject.SetActive(false); // la lanza ya no se muestra en el menú
 
             imgRestos = Img("Restos Centinela", mundo, CargarSprite("restos", true), Vector2.zero, new Vector2(720f, 336f), Color.white);
             Anclar(imgRestos.rectTransform, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(-360f, -10f));
@@ -353,46 +366,78 @@ namespace PrimalEcho
 
         // ------------------------------------------------------------------ páginas
 
+        private bool enPrincipal;
+
         private void AbrirPrincipal(bool animar)
         {
-            var e = new List<Entrada>
-            {
-                new Entrada { texto = "Iniciar partida", confirmar = IniciarPartida },
-                new Entrada { texto = "Elegir nivel", confirmar = AbrirNiveles },
-                new Entrada { texto = "Opciones", confirmar = AbrirOpciones },
-                EntradaCuenta(),
-                new Entrada { texto = "Salir", confirmar = Salir },
-            };
+            var e = new List<Entrada>();
+            // "Continuar" solo aparece si hay una partida guardada (o hay sesión: la partida puede estar en la nube)
+            bool hayPartida = SincronizacionPartida.HayPartidaGuardada || GuardadoNube.Disponible;
+            if (hayPartida)
+                e.Add(new Entrada
+                {
+                    texto = "Continuar",
+                    valor = () => NombreNivel(SincronizacionPartida.NivelGuardado),
+                    confirmar = Continuar,
+                });
+            e.Add(new Entrada { texto = "Nueva partida", confirmar = PedirNuevaPartida });
+            e.Add(new Entrada { texto = "Opciones", confirmar = AbrirOpciones });
+            e.Add(EntradaCuenta());
+            e.Add(new Entrada { texto = "Salir", confirmar = Salir });
             CambiarPagina(e, 0, animar, "ENTER / A   ACEPTAR");
+            enPrincipal = true;
         }
 
-        private void IniciarPartida()
+        private static string NombreNivel(string escena)
         {
-            if (GuardadoNube.Disponible) SincronizacionPartida.SincronizarConNube();
-            Cargar(escenaNuevaPartida);
+            if (string.IsNullOrEmpty(escena)) return "";
+            if (escena.Contains("Tutorial") || escena.Contains("_00")) return "Tutorial";
+            if (escena.Contains("_01")) return "Nivel 1";
+            if (escena.Contains("_02")) return "Nivel 2";
+            return "";
         }
 
-        private void AbrirNiveles()
+        private void Continuar()
         {
+            if (ocupado) return;
+            if (!GuardadoNube.Disponible) { CargarGuardado(); return; }
+            // Con sesión: primero baja la partida de la nube (puede venir de otra computadora)
+            Esperar("Cargando tu partida…");
+            SincronizacionPartida.SincronizarConNube(_ => { ocupado = false; CargarGuardado(); });
+        }
+
+        private void CargarGuardado()
+        {
+            string nivel = SincronizacionPartida.NivelGuardado;
+            if (string.IsNullOrEmpty(nivel) || !Application.CanStreamedLevelBeLoaded(nivel))
+            {
+                Estado("No tienes una partida guardada: empieza una nueva", Rojo);
+                return;
+            }
+            SincronizacionPartida.ContinuarEnCheckpoint = true; // aparece en su último checkpoint
+            Cargar(nivel);
+        }
+
+        private void PedirNuevaPartida()
+        {
+            if (!SincronizacionPartida.HayPartidaGuardada && !GuardadoNube.Disponible) { NuevaPartida(); return; }
             var e = new List<Entrada>
             {
-                Nivel("Cinemática de intro", "Cinematica_Intro"),
-                Nivel("Tutorial", "Nivel_00_Tutorial"),
-                Nivel("Nivel 1 · Valle del Eco", "Nivel_01_Valle_del_Eco"),
-                Nivel("Nivel 2 · Base de NÉMESIS", "Nivel_02_Templo_Nemesis"),
-                new Entrada { texto = "Volver", confirmar = Volver },
+                new Entrada { texto = "Sí, empezar de nuevo", confirmar = NuevaPartida },
+                new Entrada { texto = "No, volver", confirmar = Volver },
             };
-            CambiarPagina(e, 0, true, "ENTER / A   ACEPTAR        ESC / B   VOLVER");
+            enPrincipal = false;
+            CambiarPagina(e, 1, true, "ENTER / A   ACEPTAR        ESC / B   VOLVER");
+            Estado("Se borrará tu partida guardada", Rojo);
         }
 
-        private Entrada Nivel(string texto, string escena)
+        private void NuevaPartida()
         {
-            return new Entrada
-            {
-                texto = texto,
-                habilitada = Application.CanStreamedLevelBeLoaded(escena),
-                confirmar = () => Cargar(escena),
-            };
+            if (ocupado) return;
+            string inicio = escenaNuevaPartida == "Cinematica_Intro" ? "Nivel_00_Tutorial" : escenaNuevaPartida;
+            SincronizacionPartida.NuevaPartida(inicio); // borra el progreso (también en la nube si hay sesión)
+            // Sin cinemática de intro: la partida nueva empieza directo en el tutorial.
+            Cargar(inicio);
         }
 
         private void AbrirOpciones()
@@ -439,10 +484,11 @@ namespace PrimalEcho
             };
             foreach (var x in e)
                 if (x.cambiar != null) { var c = x.cambiar; x.confirmar = () => c(1); }
+            enPrincipal = false;
             CambiarPagina(e, 0, true, "IZQ / DER   CAMBIAR        ESC / B   VOLVER");
         }
 
-        private bool EnPrincipal => pagina.Count > 0 && pagina[0].texto == "Iniciar partida";
+        private bool EnPrincipal => enPrincipal;
 
         private void Volver()
         {
@@ -453,6 +499,7 @@ namespace PrimalEcho
 
         private void CambiarPagina(List<Entrada> nuevas, int seleccion, bool animar, string ayuda)
         {
+            enPrincipal = false; // AbrirPrincipal lo vuelve a poner en true
             if (animar) StartCoroutine(TransicionPagina(nuevas, seleccion, ayuda));
             else MontarPagina(nuevas, seleccion, ayuda);
         }
@@ -473,21 +520,27 @@ namespace PrimalEcho
 
         private void MontarPagina(List<Entrada> nuevas, int seleccion, string ayuda)
         {
-            foreach (var e in pagina) if (e.ui != null) Destroy(e.ui.gameObject);
+            foreach (var e in pagina)
+            {
+                if (e.raiz != null) Destroy(e.raiz.gameObject);
+                else if (e.ui != null) Destroy(e.ui.gameObject);
+            }
             pagina.Clear();
             pagina.AddRange(nuevas);
+            MontarPanelCuenta();
             for (int i = 0; i < pagina.Count; i++)
             {
                 var e = pagina[i];
-                e.ui = Txt("Opcion " + e.texto, menuGrupo, fuenteMenu, 40, Apagado, new Vector2(0f, -i * 64f), new Vector2(900f, 60f));
+                if (e.ConDiseno) MontarEntradaDiseno(e);
+                else e.ui = Txt("Opcion " + e.texto, menuGrupo, fuenteMenu, 40, Apagado, new Vector2(0f, -i * 64f), new Vector2(900f, 60f));
                 e.ui.raycastTarget = false;
                 e.aparicion = i * 0.09f;
                 e.ui.text = Etiqueta(e);
             }
             sel = Mathf.Clamp(seleccion, 0, pagina.Count - 1);
             if (!pagina[sel].habilitada) Mover(1, false);
-            selY = -sel * 64f;
-            selAncho = pagina[sel].ui.preferredWidth;
+            selY = PosY(sel);
+            selAncho = AnchoSeleccion(pagina[sel]);
             tPagina = 0f;
             txtAyuda.text = ayuda;
             ColocarEstado();
@@ -495,8 +548,13 @@ namespace PrimalEcho
 
         private static string Etiqueta(Entrada e)
         {
+            if (e.ConDiseno) return e.valor != null ? e.valor() : e.boton ? Espaciado(e.texto.ToUpperInvariant()) : e.texto;
             return e.valor == null ? e.texto : e.texto + ":   " + e.valor();
         }
+
+        private float PosY(int i) => pagina[i].ConDiseno ? pagina[i].y : -i * 64f;
+
+        private static float AnchoSeleccion(Entrada e) => e.ancho > 0f ? e.ancho : e.ui.preferredWidth * 1.06f;
 
         // ------------------------------------------------------------------ bucle
 
@@ -663,6 +721,7 @@ namespace PrimalEcho
             float tm = introLista ? tPagina : tIntro - base0;
             tPagina += dt;
             AnimarEstado(tm);
+            AnimarPanelCuenta(tm);
 
             for (int i = 0; i < pagina.Count; i++)
             {
@@ -670,6 +729,7 @@ namespace PrimalEcho
                 if (e.ui == null) continue;
                 float a = Suave(Mathf.Clamp01((tm - e.aparicion) / 0.4f));
                 bool elegido = i == sel;
+                if (e.ConDiseno) { AnimarEntradaDiseno(e, a, elegido, dt); continue; }
                 Color c = !e.habilitada ? new Color(0.4f, 0.45f, 0.47f, 1f) : elegido ? Hueso : Apagado;
                 e.ui.color = Con(c, a);
                 e.ui.rectTransform.anchoredPosition = new Vector2(0f, -i * 64f - (1f - a) * 24f);
@@ -679,8 +739,8 @@ namespace PrimalEcho
             }
 
             if (pagina.Count == 0) return;
-            float objetivoY = -sel * 64f;
-            float objetivoAncho = pagina[sel].ui.preferredWidth * 1.06f;
+            float objetivoY = PosY(sel);
+            float objetivoAncho = AnchoSeleccion(pagina[sel]);
             selY = Mathf.Lerp(selY, objetivoY, 1f - Mathf.Exp(-dt * 16f));
             selAncho = Mathf.Lerp(selAncho, objetivoAncho, 1f - Mathf.Exp(-dt * 16f));
             float aSel = Suave(Mathf.Clamp01((tm - 0.3f) / 0.4f));
@@ -691,8 +751,18 @@ namespace PrimalEcho
             imgSelIzq.color = Con(Cian, aSel * 0.95f);
             imgSelDer.color = Con(Cian, aSel * 0.95f);
             selBrillo.anchoredPosition = new Vector2(0f, selY);
-            selBrillo.sizeDelta = new Vector2(selAncho + 260f, 110f);
-            imgSelBrillo.color = Con(Cian, aSel * (0.13f + 0.04f * Mathf.Sin(t * 2f)));
+            bool caja = pagina[sel].ancho > 0f;
+            selBrillo.sizeDelta = caja ? new Vector2(selAncho + 160f, pagina[sel].alto + 60f) : new Vector2(selAncho + 260f, pagina[sel].pequena ? 70f : 110f);
+            imgSelBrillo.color = Con(Cian, aSel * (caja ? 0.08f : 0.13f + 0.04f * Mathf.Sin(t * 2f)));
+            if (pagina[sel].pequena || caja)
+            {
+                // Opciones secundarias: flechas más chicas y pegadas al texto
+                float xp = selAncho * 0.5f + 34f + vaiven * 0.6f;
+                selIzq.anchoredPosition = new Vector2(-xp, selY + 2f);
+                selDer.anchoredPosition = new Vector2(xp, selY + 2f);
+                selIzq.sizeDelta = selDer.sizeDelta = new Vector2(50f, 28f);
+            }
+            else selIzq.sizeDelta = selDer.sizeDelta = new Vector2(72f, 40f);
 
             fuenteAmb.volume = volumenAmbiente * volumenMusica;
             fuenteDron.volume = 0f; // el tema del menú (MusicaJuego) sustituye al zumbido sintetizado
@@ -751,7 +821,7 @@ namespace PrimalEcho
                 {
                     var rt = pagina[i].ui.rectTransform;
                     if (pagina[i].habilitada && RectTransformUtility.RectangleContainsScreenPoint(rt, mp, null)
-                        && Mathf.Abs(rt.InverseTransformPoint(mp).x) < pagina[i].ui.preferredWidth * 0.5f + 60f)
+                        && Mathf.Abs(rt.InverseTransformPoint(mp).x) < (pagina[i].ancho > 0f ? pagina[i].ancho * 0.5f : pagina[i].ui.preferredWidth * 0.5f + 60f))
                         bajo = i;
                 }
                 if (movio && bajo >= 0 && bajo != sel)
@@ -840,7 +910,7 @@ namespace PrimalEcho
             string destino = escena;
             if (!Application.CanStreamedLevelBeLoaded(destino))
             {
-                string[] respaldo = { "Cinematica_Intro", "Nivel_00_Tutorial", "Nivel_01_Valle_del_Eco" };
+                string[] respaldo = { "Nivel_00_Tutorial", "Nivel_01_Valle_del_Eco" };
                 destino = null;
                 foreach (var r in respaldo)
                     if (Application.CanStreamedLevelBeLoaded(r)) { destino = r; break; }

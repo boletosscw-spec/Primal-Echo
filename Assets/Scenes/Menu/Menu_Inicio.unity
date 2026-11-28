@@ -163,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f7b1c8476ce4494a25853d5b986ba78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  escenaNuevaPartida: Cinematica_Intro
+  escenaNuevaPartida: Nivel_00_Tutorial
   ambiente: {fileID: 8300000, guid: 4049c4ee8ee39a63badde21535fbd5df, type: 3}
   volumenAmbiente: 0.35
   volumenEfectos: 0.8

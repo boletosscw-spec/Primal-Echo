@@ -121,6 +121,13 @@ namespace PrimalEcho
             if (t >= reparar.Length * SegundosPorCuadro + Pausa) Terminar();
         }
 
+        /// <summary>Al saltar el diálogo: Kiro despierta en el acto (sin animación) y no se avisa a nadie.</summary>
+        public void Completar()
+        {
+            alTerminar = null;
+            if (!Hecha) Terminar();
+        }
+
         private void Terminar()
         {
             Hecha = true;

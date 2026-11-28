@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PrimalEcho
 {
-    public enum BraceletUpgradeEffect { Health, SpearDamage, ArrowDamage }
+    public enum BraceletUpgradeEffect { Health, SpearDamage, ArrowDamage, PlasmaArrows }
 
     [Serializable]
     public sealed class BraceletUpgrade
@@ -14,6 +14,8 @@ namespace PrimalEcho
         [Min(0)] public int cost;
         [Tooltip("Núcleos de centinela que cuesta además de los fragmentos.")]
         [Min(0)] public int coreCost;
+        [Tooltip("Piezas especiales que hay que haber recogido (ids: celula, lente).")]
+        public string[] requiredPieces = Array.Empty<string>();
         [Min(1)] public int amount = 1;
         public BraceletUpgradeEffect effect;
         [Tooltip("-1 = sin requisito. Otro valor es el índice de una mejora previa.")]

@@ -240,16 +240,95 @@ def placa(im, box, semilla, remaches=True, tono=0.0, bisel=6):
             remache(d, xx, yy, rr)
 
 
+def tile_maquinaria(TW, TH, semilla=7):
+    """Interior de los bloques de la base: paneles de máquina oscuros que se repiten SIN COSTURA.
+    Se dibuja al doble, se repite 3x3, se reduce y se recorta el centro (así las orillas empatan)."""
+    s = S
+    W2, H2 = TW * s, TH * s
+    t = Image.new('RGBA', (W2, H2), (10, 13, 19, 255))
+    d = ImageDraw.Draw(t)
+    r = random.Random(semilla)
+    cols, filas = 2, 1
+    pw, ph = W2 // cols, H2 // filas
+    gap = 5 * s
+    for fy in range(filas):
+        for fx in range(cols):
+            k = fy * cols + fx
+            x0, y0 = fx * pw + gap, fy * ph + gap
+            x1, y1 = (fx + 1) * pw - gap, (fy + 1) * ph - gap
+            tono = r.uniform(0.0, 0.35)
+            rect_grad(t, (x0, y0, x1, y1), mix(AC1, AC2, tono), mix((14, 18, 26, 255), AC1, tono * 0.5), True, radio=3 * s)
+            d = ImageDraw.Draw(t)
+            d.rounded_rectangle([x0, y0, x1, y1], radius=3 * s, outline=(6, 8, 12, 255), width=2 * s)
+            d.line([(x0 + 6 * s, y0 + 3 * s), (x1 - 6 * s, y0 + 3 * s)], fill=AC3[:3] + (90,), width=s)
+            for (xx, yy) in ((x0 + 8 * s, y0 + 8 * s), (x1 - 8 * s, y0 + 8 * s), (x0 + 8 * s, y1 - 8 * s), (x1 - 8 * s, y1 - 8 * s)):
+                remache(d, xx, yy, 2.4 * s, base=AC1)
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            tipo = (1, 3)[k % 2]
+            if tipo == 0:      # rejilla de ventilación
+                for i in range(6):
+                    yy = cy - 22 * s + i * 8 * s
+                    d.line([(cx - 34 * s, yy), (cx + 34 * s, yy)], fill=(5, 7, 10, 255), width=3 * s)
+                    d.line([(cx - 34 * s, yy + 2 * s), (cx + 34 * s, yy + 2 * s)], fill=AC2[:3] + (120,), width=s)
+            elif tipo == 1:    # luz de estado cian, tenue
+                d.rounded_rectangle([cx - 20 * s, cy - 8 * s, cx + 20 * s, cy + 8 * s], radius=2 * s, fill=(6, 9, 14, 255))
+                for i in range(3):
+                    col = CIAN_OSC if i != 1 else CIAN[:3] + (170,)
+                    d.ellipse([cx - 14 * s + i * 12 * s - 3 * s, cy - 3 * s, cx - 14 * s + i * 12 * s + 3 * s, cy + 3 * s], fill=col)
+                resplandor(t, cx - 2 * s, cy, 26 * s, CIAN, 0.18)
+                d = ImageDraw.Draw(t)
+            elif tipo == 2:    # refuerzo en X
+                d.line([(x0 + 14 * s, y0 + 14 * s), (x1 - 14 * s, y1 - 14 * s)], fill=(8, 11, 16, 255), width=5 * s)
+                d.line([(x0 + 14 * s, y1 - 14 * s), (x1 - 14 * s, y0 + 14 * s)], fill=(8, 11, 16, 255), width=5 * s)
+                d.line([(x0 + 14 * s, y0 + 12 * s), (x1 - 14 * s, y1 - 16 * s)], fill=AC2[:3] + (110,), width=s)
+            elif tipo == 3:    # escotilla redonda con tornillos
+                rr = 26 * s
+                d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(8, 11, 16, 255), outline=AC2, width=2 * s)
+                d.ellipse([cx - rr * 0.6, cy - rr * 0.6, cx + rr * 0.6, cy + rr * 0.6], outline=(5, 7, 10, 255), width=2 * s)
+                for ang in range(0, 360, 60):
+                    remache(d, cx + math.cos(math.radians(ang)) * rr * 0.82, cy + math.sin(math.radians(ang)) * rr * 0.82, 2 * s, base=AC1)
+            elif tipo == 4:    # placa lisa con letrero de peligro gastado
+                d.rectangle([cx - 30 * s, cy + 10 * s, cx + 30 * s, cy + 18 * s], fill=(70, 56, 24, 200))
+                for i in range(-30, 30, 10):
+                    d.polygon([(cx + i * s, cy + 18 * s), (cx + (i + 5) * s, cy + 10 * s), (cx + (i + 8) * s, cy + 10 * s), (cx + (i + 3) * s, cy + 18 * s)], fill=(14, 14, 14, 200))
+            # tipo 5: liso
+            for i in range(3):   # rejilla pequeña abajo
+                yy = y1 - 30 * s + i * 6 * s
+                d.line([(cx - 22 * s, yy), (cx + 22 * s, yy)], fill=(5, 7, 10, 255), width=2 * s)
+            d.line([(cx, y0 + 12 * s), (cx, cy - 34 * s)], fill=(8, 11, 16, 255), width=3 * s)   # junta vertical
+    t = textura(t, 6, semilla + 3)
+    # oscurecer: es un bloque sólido, debe verse más oscuro que la pared del fondo
+    t = Image.blend(Image.new('RGBA', t.size, (4, 6, 9, 255)), t, 0.58)
+    # repetir 3x3, reducir y recortar el centro: orillas sin costura
+    big = Image.new('RGBA', (W2 * 3, H2 * 3))
+    for i in range(3):
+        for j in range(3): big.paste(t, (i * W2, j * H2))
+    big = big.resize((TW * 3, TH * 3), Image.LANCZOS)
+    return big.crop((TW, TH, TW * 2, TH * 2))
+
+
 def base_bloque():
-    """Bloque de 9 cortes (borde 48 px): placas de acero arriba y a los lados, interior que se hunde a negro."""
+    """Bloque de 9 cortes (borde 48 px). Arriba: piso de placas con línea cian. Abajo: cara de techo con placas
+    (se ve en los techos). Lados: placas verticales. Centro: paneles de máquina que se repiten sin costura
+    (antes era negro y los techos y pisos gruesos se veían como un hueco)."""
     W, H, B = 512, 320, 48
     im = L(W, H)
     d = ImageDraw.Draw(im)
     s = S
-    # interior negro con un leve azul en los bordes interiores
-    rect_grad(im, (0, 0, W * s, H * s), (8, 11, 16, 255), (0, 0, 0, 255))
-    # banda superior: placa gruesa con línea cian
+    rect_grad(im, (0, 0, W * s, H * s), (12, 15, 22, 255), (8, 10, 15, 255))
+    # lados: placas verticales
+    for lado in (0, 1):
+        x0 = 0 if lado == 0 else (W - B) * s
+        rect_grad(im, (x0, 0, x0 + B * s, H * s), AC2 if lado == 0 else AC1, AC1 if lado == 0 else AC2, False)
+        d = ImageDraw.Draw(im)
+        xi = x0 + B * s - 2 * s if lado == 0 else x0 + s
+        d.line([(xi, 0), (xi, H * s)], fill=(6, 8, 12, 255), width=3 * s)
+        for y in range(B + 30, H - B, 60):
+            remache(d, x0 + B * s / 2, y * s, 2.4 * s)
+            d.line([(x0 + 4 * s, (y + 30) * s), (x0 + B * s - 4 * s, (y + 30) * s)], fill=(8, 10, 15, 255), width=2 * s)
+    # banda superior: placa gruesa con línea cian (el piso)
     rect_grad(im, (0, 0, W * s, B * s), AC4, AC1, True, curva=0.8)
+    d = ImageDraw.Draw(im)
     d.line([(0, 3 * s), (W * s, 3 * s)], fill=BRI, width=2 * s)
     d.line([(0, B * s - 2 * s), (W * s, B * s - 2 * s)], fill=AC0, width=3 * s)
     d.line([(0, 22 * s), (W * s, 22 * s)], fill=CIAN_OSC, width=4 * s)
@@ -258,25 +337,35 @@ def base_bloque():
         d.line([(x * s, 6 * s), (x * s, B * s - 4 * s)], fill=AC0, width=2 * s)
         remache(d, (x + 32) * s, 12 * s, 2.6 * s)
         remache(d, (x + 32) * s, 36 * s, 2.6 * s)
-    # lados y fondo: placas verticales que se oscurecen hacia el centro
-    for lado in (0, 1):
-        x0 = 0 if lado == 0 else (W - B) * s
-        rect_grad(im, (x0, B * s, x0 + B * s, H * s), AC2 if lado == 0 else AC1, (6, 8, 12, 255) if lado == 0 else AC2, False)
-        for y in range(B + 40, H, 70):
-            remache(d, x0 + B * s / 2, y * s, 2.4 * s)
-    rect_grad(im, (0, (H - B) * s, W * s, H * s), (4, 6, 9, 255), AC1)
-    # sombra hacia el interior
-    sh = Image.new('L', im.size, 0)
-    ImageDraw.Draw(sh).rectangle([B * s, B * s, (W - B) * s, (H - B) * s], fill=255)
-    sh = sh.filter(ImageFilter.GaussianBlur(14 * s))
-    negro = Image.new('RGBA', im.size, (0, 0, 0, 255))
-    im = Image.composite(negro, im, sh)
+    # banda inferior: cara del techo (placas más oscuras, borde de abajo iluminado y una línea cian tenue)
+    y0 = (H - B) * s
+    rect_grad(im, (0, y0, W * s, H * s), AC1, AC3, True, curva=1.2)
     d = ImageDraw.Draw(im)
+    d.line([(0, y0 + 2 * s), (W * s, y0 + 2 * s)], fill=AC0, width=3 * s)
+    d.line([(0, H * s - 4 * s), (W * s, H * s - 4 * s)], fill=AC4, width=2 * s)
+    d.line([(0, y0 + 26 * s), (W * s, y0 + 26 * s)], fill=CIAN_OSC, width=3 * s)
+    d.line([(0, y0 + 26 * s), (W * s, y0 + 26 * s)], fill=CIAN[:3] + (140,), width=1 * s)
+    for x in range(0, W, 64):
+        d.line([(x * s, y0 + 6 * s), (x * s, H * s - 6 * s)], fill=AC0, width=2 * s)
+        remache(d, (x + 32) * s, y0 + 14 * s, 2.4 * s)
+        remache(d, (x + 32) * s, y0 + 38 * s, 2.4 * s)
     # óxido bajo la placa superior
     for x in (80, 230, 400):
         oxido(im, x * s, B * s, 30 * s, 8 * s, x)
     im = textura(im, 7, 11)
-    guardar(im, 'base_bloque', W, H, borde=48)
+    out = im.resize((W, H), Image.LANCZOS)
+    # centro: mosaico de maquinaria (el 9-cortes lo repite)
+    out.paste(tile_maquinaria(W - 2 * B, H - 2 * B), (B, B))
+    # sombra suave dentro de las orillas para que el centro se "hunda" (solo en la franja de borde)
+    sombra = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ds = ImageDraw.Draw(sombra)
+    for i in range(10):
+        a = int(90 * (1 - i / 10))
+        ds.line([(B - 1 - i, B), (B - 1 - i, H - B)], fill=(0, 0, 0, a))
+        ds.line([(W - B + i, B), (W - B + i, H - B)], fill=(0, 0, 0, a))
+    out.alpha_composite(sombra)
+    out.save(os.path.join(EST, 'base_bloque.png'))
+    INFO['base_bloque'] = dict(w=round(W / 100, 3), h=round(H / 100, 3), borde=48)
 
 
 def base_fondo():

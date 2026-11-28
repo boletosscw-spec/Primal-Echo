@@ -1,10 +1,13 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace PrimalEcho
 {
     // Orin (el ermitaño): cuando Kael se acerca, voltea a verlo y le habla con globos (estilo del HUD).
     // La cámara encuadra la conversación. Al terminar Orin puede retirarse a pie.
+    // El diálogo se puede SALTAR con [B] / [ESC] (o [VIEW] / [RETROCESO]): si falta reparar a Kiro,
+    // Kiro despierta de inmediato, así la historia queda igual.
     public sealed class NpcGuardian : MonoBehaviour
     {
         [Serializable]
@@ -44,6 +47,9 @@ namespace PrimalEcho
         private GameObject bloqueo;      // sala de cámara fija + muros invisibles mientras habla
         private CameraFollow2D seguir;
         private CameraRoom2D sala;
+        private float inicioDialogo;
+        private HoloText avisoSaltar;
+        private bool avisoConControl;
 
         public void Configure(string[] textos, float distancia, bool seVa, SpriteRenderer sr, Hoja q, Hoja c, Hoja h, Transform brillo,
                               ReparacionKiro kiro = null)
@@ -72,13 +78,16 @@ namespace PrimalEcho
         private void Update()
         {
             tEstado += Time.deltaTime;
+            if (EnDialogo) ultimoDialogo = Time.time;
             float dist = player != null ? Vector2.Distance(player.position, transform.position) : 99f;
             bool cerca = dist < radio;
+
+            if (SePuedeSaltar && SaltarPulsado()) Saltar();
 
             switch (estado)
             {
                 case Estado.Esperando:
-                    if (cerca && lineas.Length > 0) { estado = Estado.Hablando; linea = 0; tLinea = 0f; Bloquear(); }
+                    if (cerca && lineas.Length > 0) { estado = Estado.Hablando; linea = 0; tLinea = 0f; inicioDialogo = Time.time; Bloquear(); }
                     break;
                 case Estado.Hablando:
                     if (bloqueo == null && dist > radio * 1.8f) { estado = Estado.Pausa; break; }
@@ -129,6 +138,41 @@ namespace PrimalEcho
             bool hablando = estado == Estado.Hablando;
             alpha = Mathf.MoveTowards(alpha, hablando ? 1f : 0f, Time.deltaTime * 4f);
             Animar(cerca);
+        }
+
+        // ── saltar el diálogo ──
+        private bool EnDialogo => estado == Estado.Hablando || estado == Estado.Reparando;
+        public bool Desaparece => desaparece;
+
+        // Mientras alguien habla, los demás textos (avisos, pensamientos, carteles) esperan para no encimarse
+        private static float ultimoDialogo = -10f;
+        public static bool HayDialogo => Time.time - ultimoDialogo < 0.15f;
+        private bool SePuedeSaltar => EnDialogo && bloqueo != null && Time.time - inicioDialogo > 0.4f && Time.timeScale > 0f
+                                      && !BrazaleteAbierto();
+
+        private bool BrazaleteAbierto()
+        {
+            if (player == null) return false;
+            var menu = player.GetComponent<BraceletMenu>();
+            return menu != null && menu.IsActive;
+        }
+
+        private static bool SaltarPulsado()
+        {
+            Keyboard k = Keyboard.current;
+            if (k != null && (k.escapeKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame)) return true;
+            Gamepad g = Gamepad.current;
+            return g != null && (g.buttonEast.wasPressedThisFrame || g.selectButton.wasPressedThisFrame);
+        }
+
+        private void Saltar()
+        {
+            if (reparacion != null) reparacion.Completar();   // Kiro despierta aunque no se haya visto la reparación
+            estado = Estado.Terminado;
+            tEstado = 0f;
+            lejosDesdeFin = false;                             // no repite la última frase al instante
+            linea = lineas.Length - 1;
+            Liberar();
         }
 
         private void Animar(bool cerca)
@@ -242,6 +286,17 @@ namespace PrimalEcho
             float x = Mathf.Clamp(sp.x - w / 2f, 8f, Screen.width - w - 8f);
             float yTop = Mathf.Clamp(Screen.height - sp.y - h, 8f, Screen.height - h - 8f);
             panel.Draw(x, yTop, ui, alpha, deKael ? HoloText.Green : HoloText.Cyan);
+
+            // Aviso para saltar, abajo a la derecha
+            if (!SePuedeSaltar) return;
+            bool conControl = Gamepad.current != null;
+            if (avisoSaltar == null || avisoConControl != conControl)
+            {
+                avisoConControl = conControl;
+                avisoSaltar = new HoloText(conControl ? "[B] Saltar diálogo" : "[ESC] Saltar diálogo", 200);
+            }
+            avisoSaltar.Draw(Screen.width - avisoSaltar.Width(ui) - 8 * ui, Screen.height - avisoSaltar.Height(ui) - 8 * ui,
+                             ui, alpha * 0.8f, HoloText.Cyan);
         }
     }
 }

@@ -195,8 +195,9 @@ namespace PrimalEcho
                 Panel(box, Fade(settings.panel), Fade(color, pulse), 6);
                 Icon(node.icon ? node.icon : star, new Rect(box.x + 11, box.y + 11, 20, 20), color);
                 Label(node.title, box.x - 16, box.yMax + 8, color);
-                Label(owned ? "INSTALADA" : node.cost + " FRAG.", box.x - 8, box.yMax + 21, color);
-                if (!owned && node.coreCost > 0) Label("+" + node.coreCost + " NUCLEO", box.x - 8, box.yMax + 34, color);
+                int piezas = node.requiredPieces != null ? node.requiredPieces.Length : 0;
+                Label(owned ? "INSTALADA" : piezas > 0 && node.cost == 0 ? menu.Progress.PieceCount + "/" + piezas + " PIEZAS" : node.cost + " FRAG.", box.x - 8, box.yMax + 21, color);
+                if (!owned && node.coreCost > 0) Label("+" + node.coreCost + " NÚCLEO", box.x - 8, box.yMax + 34, color);
                 if (i == menu.Selection) Cursor(box);
             }
             var selected = settings.upgrades[Mathf.Clamp(menu.Selection, 0, settings.upgrades.Length - 1)];
@@ -206,7 +207,10 @@ namespace PrimalEcho
             Wrapped(selected.description, new Rect(334, 181, 176, 80), Text);
             string status = menu.Progress.Owns(selected.id) ? "COMPRADA" : menu.Progress.Available(menu.Selection) ? "DISPONIBLE" : "BLOQUEADA";
             Label(status, 334, 265, menu.Progress.Owns(selected.id) ? settings.orange : settings.cyan);
-            Label("COSTO " + selected.cost + (selected.coreCost > 0 ? " + " + selected.coreCost + " NUCLEO" : ""), 334, 283, settings.cyan);
+            int pz = selected.requiredPieces != null ? selected.requiredPieces.Length : 0;
+            string costo = pz > 0 && selected.cost == 0 ? "PIEZAS " + menu.Progress.PieceCount + "/" + pz
+                : "COSTO " + selected.cost + (selected.coreCost > 0 ? " + " + selected.coreCost + " NÚCLEO" : "");
+            Label(costo, 334, 283, settings.cyan);
             if (!string.IsNullOrEmpty(menu.Message)) Label(menu.Message, 22, 320, settings.orange);
         }
 
@@ -244,29 +248,37 @@ namespace PrimalEcho
             {
                 fruitIndex = entries.Count;
                 Add(fruit, "FRUTA DE LA SELVA  X" + progress.Fruits,
-                    "Cura 1 corazon. Pulsa A aqui para comerla. Puedes llevar " + BraceletProgress.MaxFruits +
-                    "; si ya llevas " + BraceletProgress.MaxFruits + " y estas herido, Kael se come la que recoja.");
+                    "Cura 1 corazón. Pulsa A aquí para comerla. Puedes llevar " + BraceletProgress.MaxFruits +
+                    "; si ya llevas " + BraceletProgress.MaxFruits + " y estás herido, Kael se come la que recoja.");
             }
             if (progress.Cores > 0)
-                Add(core, "NUCLEO DE CENTINELA  X" + progress.Cores,
-                    "Lo suelta cada jefe al ser derrotado. Sirve para instalar LANZA II y FLECHAS II en la pestana MEJORAS (junto con fragmentos de eco).",
+                Add(core, "NÚCLEO DE CENTINELA  X" + progress.Cores,
+                    "Lo suelta cada jefe al ser derrotado. Sirve para instalar LANZA II y FLECHAS II en la pestaña MEJORAS (junto con fragmentos de eco).",
                     "SE GASTA EN MEJORAS: LANZA II Y FLECHAS II");
             if (LabKey.Has)
                 Add(key, "LLAVE DE LA BASE",
-                    "La encontraste en el Nivel 1. Abre la barrera de la entrada a la base de NEMESIS en el Nivel 2: solo acercate a la barrera.",
+                    "La encontraste en el Nivel 1. Abre la barrera de la entrada a la base de NÉMESIS en el Nivel 2: solo acércate a la barrera.",
                     "SE USA SOLA AL LLEGAR A LA BARRERA DE LA BASE");
+            if (progress.HasPiece(BraceletProgress.Celula))
+                Add(Resources.Load<Texture2D>(ItemPickup.PiezaIcon(BraceletProgress.Celula)), "CÉLULA DE PLASMA",
+                    "Una celda de energía de NÉMESIS que todavía brilla. Junto con la LENTE DE ENFOQUE sirve para instalar el ARCO DE PLASMA en MEJORAS.",
+                    "PIEZA DEL ARCO DE PLASMA (" + progress.PieceCount + "/2)");
+            if (progress.HasPiece(BraceletProgress.Lente))
+                Add(Resources.Load<Texture2D>(ItemPickup.PiezaIcon(BraceletProgress.Lente)), "LENTE DE ENFOQUE",
+                    "Un cristal que concentra la energía en un rayo. Junto con la CÉLULA DE PLASMA sirve para instalar el ARCO DE PLASMA en MEJORAS.",
+                    "PIEZA DEL ARCO DE PLASMA (" + progress.PieceCount + "/2)");
             for (int i = 0; i < progress.ChipCount; i++)
-                Add(chip, "CHIP · " + progress.ChipTitle(i), progress.ChipText(i), "REGISTRO DE MEMORIA: CUENTA LA HISTORIA DE NEMESIS");
+                Add(chip, "CHIP · " + progress.ChipTitle(i), progress.ChipText(i), "REGISTRO DE MEMORIA: CUENTA LA HISTORIA DE NÉMESIS");
             if (menu.Settings.items != null)
                 foreach (var item in menu.Settings.items) Add(item.icon, item.title, item.description);
             if (entries.Count == 0)
-                Add(null, "INVENTARIO VACIO",
-                    "Aqui se guardan las FRUTAS (curan), los NUCLEOS (mejoras II), la LLAVE de la base y los CHIPS de memoria que encuentres.");
+                Add(null, "INVENTARIO VACÍO",
+                    "Aquí se guardan las FRUTAS (curan), los NÚCLEOS (mejoras II), la LLAVE de la base y los CHIPS de memoria que encuentres.");
         }
 
         private void Item(int index, out Texture2D icon, out string title, out string description)
         {
-            icon = null; title = "CASILLA VACIA"; description = "";
+            icon = null; title = "CASILLA VACÍA"; description = "";
             if (index < 0 || index >= entries.Count) return;
             icon = entries[index].icon; title = entries[index].title; description = entries[index].description;
         }
@@ -313,7 +325,7 @@ namespace PrimalEcho
             Label("CERRAR", 158, y + 2, Text);
             Panel(new Rect(227, y - 3, 47, 17), Color.clear, Fade(menu.Settings.cyan), 3);
             Label("LB/RB", 232, y + 2, Text);
-            Label("PESTANA", 281, y + 2, Text);
+            Label("PESTAÑA", 281, y + 2, Text);
             Label("TAB  ENTER  ESC  Q/E", 381, y + 2, menu.Settings.cyan);
         }
     }

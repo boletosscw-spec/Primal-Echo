@@ -47,6 +47,8 @@ namespace PrimalEcho
         {
             if (other == null || other.isTrigger) return;
             if (other.GetComponent<PlayerController>() != null) return;
+            // El plasma atraviesa enemigos (ArrowHit decide cuántos); solo se apaga contra paredes y suelo
+            if (TryGetComponent(out ArrowHit hit) && hit.EsPlasma && other.GetComponentInParent<EnemyHealth>() != null) return;
             Destroy(gameObject);
         }
     }

@@ -15,16 +15,20 @@ namespace PrimalEcho
     //  · Cada cierto daño se tambalea y contraataca.
     //  · Con media vida entra en FURIA: avisa menos tiempo, corre más y descansa menos.
     // No se le puede empujar ni aturdir a golpes, y vuelve a su sitio con la vida llena si Kael muere.
+    // Al despertar se cierra una compuerta detrás de Kael: no se puede salir de la sala hasta vencerlo.
+    // Sonidos: rex_rugido, rex_grunido, rex_paso, rex_mordida, rex_coletazo, rex_embestida, rex_frenar,
+    // rex_dano, rex_aturdido y rex_muerte (Resources/Sonidos; sin archivo se usan los sintetizados).
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D), typeof(EnemyHealth))]
     public sealed class CentinelaRex : MonoBehaviour
     {
-        private enum State { Dormant, Roar, Approach, Bite, Growl, Charge, Tail, Recover, Stagger }
-        private enum Clip { Idle, Caminar, Correr, Mordida, Dano, Muerte, Grunido, Embestida, Coletazo }
+        private enum State { Dormant, Roar, Approach, Bite, Growl, Charge, Brake, Tail, Recover, Stagger }
+        private enum Clip { Idle, Caminar, Embestida, Frenar, Coletazo, Mordida, Rugido, Gruñido, Aturdido, Dañado, Muerte }
 
-        private static readonly string[] ClipNames = { "Idle", "Caminar", "Correr", "Mordida", "Dano", "Muerte", "Grunido", "Embestida", "Coletazo" };
-        private static readonly int[] ClipFrames = { 8, 8, 8, 8, 4, 8, 6, 8, 8 };
-        private const float PixelsPerUnit = 46f;      // cuerpo ≈ 5.6 unidades de largo y 3.4 de alto
-        private const float FeetPivot = 24f / 224f;
+        // Hojas nuevas: Assets/Resources/CentinelaRex/Rex_<nombre>.png, una fila, cuadros de 512×296 mirando a la derecha
+        private static readonly string[] ClipNames = { "Idle", "Caminar", "Embestida", "Frenar", "Coletazo", "Mordida", "Rugido", "Gruñido", "Aturdido", "Dañado", "Muerte" };
+        private const float FrameWidth = 512f, FrameHeight = 296f;
+        private const float PixelsPerUnit = 78f;      // cuerpo ≈ 6 unidades de largo y 3.2 de alto
+        private const float FeetPivot = 12f / 296f;   // los pies están a 12 px del borde inferior
         private const int TerrainLayer = 6;
         private static bool quitting;
 
@@ -66,8 +70,13 @@ namespace PrimalEcho
         private State state = State.Dormant;
         private int facing = -1, chargeDir = -1, lastHealth, damageTaken;
         private float timer, duration = 1f, behindTime, nextCharge, flashUntil, moveSpeed;
-        private bool hitDone, engaged;
+        private bool hitDone, engaged, furyRoared, dazed, sfxDone;
         private Texture2D pixel;
+        private float pasoT, ultimoDano;
+        // Compuerta que se cierra detrás de Kael al empezar la pelea (como en las salas de Atlas y Aeris)
+        private CompuertaNemesis compuerta;
+        private int ladoEntrada;
+        private bool compuertaCerrada;
 
         private bool Furious => health != null && health.Remaining * 2 <= maxHealth;
         /// <summary>¿Está peleando contra Kael? (lo usa la música para el tema del jefe)</summary>
@@ -92,11 +101,16 @@ namespace PrimalEcho
         {
             if (!SceneManager.GetActiveScene().name.Contains("Templo")) return;
             if (FindAnyObjectByType<CentinelaRex>(FindObjectsInactive.Include) != null) return;
+            // Al continuar en un checkpoint después de vencerlo, ya no vuelve a salir
+            if (SincronizacionPartida.Restaurado && SincronizacionPartida.ObtenerJefesDerrotados().Contains("CentinelaRex")) return;
             var levelGoal = FindAnyObjectByType<LevelGoal>();
-            if (levelGoal == null) return;
+            // Nivel 2 nuevo: el constructor pone el marcador "Vista_Centinela_Rex" en su sala (la salida ahora está
+            // después de NÉMESIS, así que el Rex ya no cierra la salida: al vencerlo abre la compuerta hacia NÉMESIS)
+            var marca = GameObject.Find("Vista_Centinela_Rex");
+            if (levelGoal == null && marca == null) return;
 
-            Vector2 g = levelGoal.transform.position;
-            Vector2 spot = new Vector2(g.x - 9f, g.y - 1.5f);
+            Vector2 g = levelGoal != null ? (Vector2)levelGoal.transform.position : Vector2.zero;
+            Vector2 spot = marca != null ? (Vector2)marca.transform.position : new Vector2(g.x - 9f, g.y - 1.5f);
             // Si en la escena está el marcador "Vista_Centinela_Rex", el jefe aparece donde lo hayas puesto
             if (SoloVistaEditor.RexSpot.HasValue && SoloVistaEditor.RexScene == SceneManager.GetActiveScene().name)
                 spot = SoloVistaEditor.RexSpot.Value;
@@ -105,6 +119,7 @@ namespace PrimalEcho
 
             foreach (var enemy in FindObjectsByType<EnemyHealth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
+                if (enemy.GetComponent<JefeBase>() != null) continue;   // nunca borra a otro jefe (p. ej. NÉMESIS)
                 Vector2 p = enemy.transform.position;
                 if (Mathf.Abs(p.x - spot.x) < 26f && Mathf.Abs(p.y - spot.y) < 9f) Destroy(enemy.gameObject);
             }
@@ -115,8 +130,11 @@ namespace PrimalEcho
             var go = new GameObject("Centinela_Rex");
             go.transform.position = new Vector3(spot.x, spot.y + 0.02f, 0f);
             var rex = go.AddComponent<CentinelaRex>();
-            rex.goal = levelGoal.GetComponent<Collider2D>();
-            if (rex.goal != null) rex.goal.enabled = false; // la salida se abre al vencerlo
+            if (marca == null && levelGoal != null)
+            {
+                rex.goal = levelGoal.GetComponent<Collider2D>();
+                if (rex.goal != null) rex.goal.enabled = false; // la salida se abre al vencerlo
+            }
         }
 
         private void Awake()
@@ -146,8 +164,9 @@ namespace PrimalEcho
             hurtBox.isTrigger = true; hurtBox.size = box.size * 0.9f; hurtBox.offset = box.offset;
             hurt.AddComponent<ContactHazard>();
 
+            var sheets = Resources.LoadAll<Texture2D>("CentinelaRex");
             clips = new Sprite[ClipNames.Length][];
-            for (int i = 0; i < clips.Length; i++) clips[i] = Load(ClipNames[i], ClipFrames[i]);
+            for (int i = 0; i < clips.Length; i++) clips[i] = Load(sheets, ClipNames[i]);
             if (clips[0] != null) sprite.sprite = clips[0][0];
             pixel = Texture2D.whiteTexture;
         }
@@ -178,12 +197,62 @@ namespace PrimalEcho
             lastHealth = maxHealth; damageTaken = 0;
             body.linearVelocity = Vector2.zero;
             transform.position = home;
-            engaged = false; state = State.Dormant; facing = -1;
+            engaged = false; furyRoared = false; dazed = false; state = State.Dormant; facing = -1;
+            QuitarCompuerta(); // Kael reaparece en el checkpoint: la sala se vuelve a abrir
+        }
+
+        private void Sonido(string nombre, float volumen, float tono = 1f) => Sonidos.Play(nombre, volumen, tono, transform.position);
+
+        // ---------------- Compuerta de la sala ----------------
+
+        /// <summary>Al empezar la pelea: compuerta detrás de Kael (del lado por donde entró).</summary>
+        private void PrepararCompuerta()
+        {
+            if (compuerta != null || player == null) return;
+            ladoEntrada = player.position.x >= transform.position.x ? 1 : -1;
+            float x = player.position.x + ladoEntrada * 2.6f;
+            var hit = Physics2D.Raycast(new Vector2(x, player.position.y + 1f), Vector2.down, 12f, 1 << TerrainLayer);
+            float piso = hit.collider != null ? hit.point.y : home.y;
+            compuerta = CompuertaNemesis.Crear(x, piso, cerrada: false);
+            compuertaCerrada = false;
+        }
+
+        /// <summary>Baja la compuerta en cuanto Kael quedó del lado de adentro (así nunca le cae encima).</summary>
+        private void VigilarCompuerta()
+        {
+            if (compuerta == null || compuertaCerrada || player == null) return;
+            float adentro = (compuerta.transform.position.x - player.position.x) * ladoEntrada;
+            if (adentro > 1.2f)
+            {
+                compuertaCerrada = true;
+                compuerta.Cerrar();
+            }
+        }
+
+        private void QuitarCompuerta(bool abrirAnimada = false)
+        {
+            if (compuerta == null) return;
+            if (abrirAnimada && compuertaCerrada) { compuerta.Abrir(); Destroy(compuerta.gameObject, 3f); }
+            else Destroy(compuerta.gameObject);
+            compuerta = null; compuertaCerrada = false;
         }
 
         private void Begin(State next, float seconds)
         {
-            state = next; timer = duration = Mathf.Max(0.05f, seconds); hitDone = false;
+            state = next; timer = duration = Mathf.Max(0.05f, seconds); hitDone = false; sfxDone = false;
+            switch (next)
+            {
+                case State.Roar:
+                    bool furia = Furious && furyRoared;
+                    Sonido(furia ? "rex_rugido_furia" : "rex_rugido", 1f, furia ? 0.95f : 1f);
+                    Sacudida.Hacer(furia ? 1.8f : 1.3f, furia ? 0.9f : 0.7f);
+                    Vibracion.Pulso(0.6f, 0.3f, 0.5f);
+                    break;
+                case State.Growl: Sonido("rex_grunido", 0.85f); break;
+                case State.Charge: Sonido("rex_embestida", 0.9f); Sacudida.Hacer(0.7f, 0.2f); break;
+                case State.Brake: Sonido("rex_frenar", 0.8f); break;
+                case State.Stagger: Sonido("rex_dano", 0.8f, 0.8f); Sonido("rex_aturdido", 0.5f, 0.7f); break;
+            }
         }
 
         private bool FloorAhead(int dir, Bounds b) =>
@@ -226,6 +295,8 @@ namespace PrimalEcho
             {
                 damageTaken += lastHealth - remaining;
                 flashUntil = Time.time + 0.09f;
+                if (Time.time - ultimoDano > 0.15f) { ultimoDano = Time.time; Sonido("rex_dano", 0.45f, Random.Range(0.95f, 1.1f)); }
+                if (state == State.Dormant) PrepararCompuerta();
                 if (state == State.Dormant) { engaged = true; facing = toPlayer; Begin(State.Roar, growlSeconds); }
                 else if (damageTaken >= staggerEvery && (state == State.Approach || state == State.Recover || state == State.Bite))
                 {
@@ -235,12 +306,20 @@ namespace PrimalEcho
             }
             lastHealth = remaining;
 
+            // Al llegar a media vida ruge una vez para avisar que entra en FURIA
+            if (fury && !furyRoared && (state == State.Approach || state == State.Recover))
+            {
+                furyRoared = true; facing = toPlayer;
+                Begin(State.Roar, 1.1f);
+            }
+
             switch (state)
             {
                 case State.Dormant:
                     if (player != null && Mathf.Abs(dx) < wakeRange && Mathf.Abs(dy) < 6f)
                     {
                         engaged = true; facing = toPlayer;
+                        PrepararCompuerta();
                         Begin(State.Roar, growlSeconds + 0.3f);
                     }
                     break;
@@ -250,7 +329,7 @@ namespace PrimalEcho
                     break;
 
                 case State.Approach:
-                    if (player == null || Mathf.Abs(dx) > 24f || Mathf.Abs(dy) > 10f) { engaged = false; state = State.Dormant; break; }
+                    if (player == null || (!compuertaCerrada && (Mathf.Abs(dx) > 24f || Mathf.Abs(dy) > 10f))) { engaged = false; state = State.Dormant; QuitarCompuerta(); break; }
                     if (toPlayer != facing)
                     {
                         // Kael está detrás: si está a tiro, coletazo; si no, tarda un instante en girarse
@@ -271,9 +350,10 @@ namespace PrimalEcho
                     break;
 
                 case State.Bite: // el golpe cae a mitad de la animación
+                    if (!sfxDone && progress > 0.32f) { sfxDone = true; Sonido("rex_mordida", 0.9f); }
                     if (progress > 0.4f && progress < 0.7f)
                         Strike(new Bounds(new Vector3(b.center.x + facing * (b.extents.x + 1f), b.min.y + 1.4f, 0f), new Vector3(2.4f, 2.8f, 10f)));
-                    if (timer <= 0f) Begin(State.Recover, recoverSeconds * 0.5f * tempo);
+                    if (timer <= 0f) { Begin(State.Recover, recoverSeconds * 0.5f * tempo); dazed = false; }
                     break;
 
                 case State.Growl: // aviso: sigue a Kael con la mirada y fija la dirección al final
@@ -289,14 +369,20 @@ namespace PrimalEcho
                     {
                         vx = 0f;
                         nextCharge = Time.time + chargeCooldown * tempo;
-                        Begin(State.Tail, tailSeconds * tempo); // remata con la cola al frenar
+                        Begin(State.Brake, 0.3f * tempo); // derrapa y luego remata con la cola
                     }
                     break;
 
+                case State.Brake: // derrape: va perdiendo velocidad
+                    if (CanRun(chargeDir, b)) vx = chargeDir * chargeSpeed * 0.35f * Mathf.Clamp01(timer / duration);
+                    if (timer <= 0f) Begin(State.Tail, tailSeconds * tempo);
+                    break;
+
                 case State.Tail: // barrido bajo a los dos lados: se esquiva saltando
+                    if (!sfxDone && progress > 0.42f) { sfxDone = true; Sonido("rex_coletazo", 0.9f); }
                     if (progress > 0.5f && progress < 0.8f)
                         Strike(new Bounds(new Vector3(b.center.x, b.min.y + 0.7f, 0f), new Vector3(b.size.x + 5f, 1.4f, 10f)));
-                    if (timer <= 0f) Begin(State.Recover, recoverSeconds * tempo);
+                    if (timer <= 0f) { Begin(State.Recover, recoverSeconds * tempo); dazed = true; } // queda aturdido: ventana para pegarle
                     break;
 
                 case State.Recover: // ventana para pegarle
@@ -314,6 +400,22 @@ namespace PrimalEcho
 
             moveSpeed = Mathf.Abs(vx);
             body.linearVelocity = new Vector2(vx, body.linearVelocity.y);
+
+            // Pisadas: más seguidas cuanto más rápido va; en la embestida retumba la cámara
+            if (moveSpeed > 0.1f)
+            {
+                pasoT -= Time.fixedDeltaTime;
+                if (pasoT <= 0f)
+                {
+                    bool carga = state == State.Charge;
+                    pasoT = carga ? 0.17f : moveSpeed > walkSpeed + 0.5f ? 0.3f : 0.5f;
+                    Sonido("rex_paso", carga ? 0.75f : 0.5f, Random.Range(0.9f, 1.05f));
+                    if (carga) Sacudida.Hacer(0.45f, 0.1f);
+                }
+            }
+            else pasoT = 0.05f;
+
+            VigilarCompuerta();
         }
 
         private void Update()
@@ -328,15 +430,18 @@ namespace PrimalEcho
             Clip clip = Clip.Idle; bool once = false; float fps = 7f;
             switch (state)
             {
-                case State.Roar: case State.Growl: clip = Clip.Grunido; once = true; break;
+                case State.Roar: clip = Clip.Rugido; once = true; break;
+                case State.Growl: clip = Clip.Gruñido; once = true; break;
                 case State.Approach:
-                    if (moveSpeed > walkSpeed + 0.5f) { clip = Clip.Correr; fps = 13f; }
+                    if (moveSpeed > walkSpeed + 0.5f) { clip = Clip.Caminar; fps = 14f; }
                     else if (moveSpeed > 0.1f) { clip = Clip.Caminar; fps = 9f; }
                     break;
                 case State.Bite: clip = Clip.Mordida; once = true; break;
-                case State.Charge: clip = Clip.Embestida; fps = 15f; break;
+                case State.Charge: clip = Clip.Embestida; fps = 14f; break;
+                case State.Brake: clip = Clip.Frenar; once = true; break;
                 case State.Tail: clip = Clip.Coletazo; once = true; break;
-                case State.Stagger: clip = Clip.Dano; once = true; break;
+                case State.Recover: if (dazed) { clip = Clip.Aturdido; fps = 8f; } break;
+                case State.Stagger: clip = Clip.Dañado; once = true; break;
             }
             Sprite[] frames = clips[(int)clip] ?? clips[0];
             if (frames == null) return;
@@ -350,24 +455,21 @@ namespace PrimalEcho
         private void OnGUI()
         {
             if (!engaged || health == null || pixel == null) return;
-            float width = Mathf.Min(520f, Screen.width * 0.5f), x = (Screen.width - width) / 2f, y = Screen.height - 54f;
-            var label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-            label.normal.textColor = new Color(1f, 0.92f, 0.8f);
-            GUI.Label(new Rect(x, y - 26f, width, 24f), Furious ? "CENTINELA REX · FURIA" : "CENTINELA REX", label);
-            Color old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.7f);
-            GUI.DrawTexture(new Rect(x - 3f, y - 3f, width + 6f, 18f), pixel);
-            GUI.color = Furious ? new Color(1f, 0.35f, 0.2f) : new Color(0.25f, 0.85f, 1f);
-            GUI.DrawTexture(new Rect(x, y, width * Mathf.Clamp01((float)health.Remaining / maxHealth), 12f), pixel);
-            GUI.color = old;
+            if (Event.current.type != EventType.Repaint) return;
+            HudEstilo.BarraJefe(Furious ? "CENTINELA REX - FURIA" : "CENTINELA REX", (float)health.Remaining / maxHealth,
+                Furious ? new Color(1f, 0.35f, 0.2f) : new Color(0.25f, 0.85f, 1f));
         }
 
         private void OnDestroy()
         {
             if (playerRespawn != null) playerRespawn.Respawned -= ResetFight;
             if (quitting || !gameObject.scene.isLoaded) return;
-            if (ReferenceEquals(health, null) || health.Remaining > 0) return;
+            if (ReferenceEquals(health, null) || health.Remaining > 0) { QuitarCompuerta(); return; }
+            Sonidos.Play("rex_muerte", 1f, 1f, transform.position);
+            Sacudida.Hacer(2.2f, 1f);
+            QuitarCompuerta(abrirAnimada: true);   // vencido: se vuelve a abrir la sala
             if (goal != null) goal.enabled = true; // vencido: se abre la salida
+            Nemesis.AbrirPuertaDelRex();           // (Nivel 2 nuevo) se abre el paso a la cámara de NÉMESIS
             SincronizacionPartida.RegistrarJefeDerrotado("CentinelaRex");
 
             Sprite[] death = clips != null ? clips[(int)Clip.Muerte] : null;
@@ -386,17 +488,23 @@ namespace PrimalEcho
             go.AddComponent<CentinelaRestos>().Init(renderer, death, 7f, transform.position.y, 6f);
         }
 
-        private static Sprite[] Load(string clip, int count)
+        // Busca Rex_<clip> comparando nombres normalizados (así la ñ funciona aunque el archivo venga en otra forma Unicode)
+        private static Sprite[] Load(Texture2D[] sheets, string clip)
         {
-            var texture = Resources.Load<Texture2D>("CentinelaRex/" + clip);
+            string wanted = ("Rex_" + clip).Normalize(System.Text.NormalizationForm.FormC);
+            Texture2D texture = null;
+            foreach (var t in sheets)
+                if (t != null && t.name.Normalize(System.Text.NormalizationForm.FormC) == wanted) { texture = t; break; }
             if (texture == null)
             {
-                Debug.LogWarning("Centinela Rex: falta la hoja Assets/Resources/CentinelaRex/" + clip + ".png");
+                Debug.LogWarning("Centinela Rex: falta la hoja Assets/Resources/CentinelaRex/Rex_" + clip + ".png");
                 return null;
             }
             texture.filterMode = FilterMode.Point;
+            // El número de cuadros sale del ancho de la hoja (cuadros de 512×296)
+            int count = Mathf.Max(1, Mathf.RoundToInt(texture.width / (texture.height * FrameWidth / FrameHeight)));
             float width = (float)texture.width / count;
-            float ppu = PixelsPerUnit * width / 272f; // por si Unity redujo la textura
+            float ppu = PixelsPerUnit * width / FrameWidth; // por si Unity redujo la textura
             var frames = new Sprite[count];
             for (int i = 0; i < count; i++)
                 frames[i] = Sprite.Create(texture, new Rect(i * width, 0f, width, texture.height),

@@ -6,7 +6,7 @@
 # Salto ~2.7 de alto / ~6 de largo · doble salto ~4.9 de alto / ~9 de largo.
 import json, random, sys, os
 
-W, H = 330, 40
+W, H = 362, 40
 rng = random.Random(20261122)
 AQUI = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(AQUI, '..', '..', 'Assets', 'Niveles', 'Mapas', 'Nivel_02_Musgo.json')
@@ -58,7 +58,7 @@ ANI.update({
 
 D = dict(titulo='NIVEL 2 · BASE DE NÉMESIS',
          subtitulo='Cruza el bosque y entra a la base de NÉMESIS.',
-         completado='NIVEL 2 COMPLETADO', siguiente='', subMeta='Siguiente: NÉMESIS', metaSinLlave=True,
+         completado='NIVEL 2 COMPLETADO', siguiente='', subMeta='', metaSinLlave=True,
          ancho=W, alto=H, bloques=[], techos=[], plataformas=[], sprites=[], anims=[], luces=[],
          peligros=[], rebotes=[], slimes=[], centinelas=[], npcs=[], narraciones=[], checkpoints=[], frutas=[],
          chips=[], fragmentos=[], cuevas=[], fondoCueva=[], fondoBase=[], puertas=[], jefes=[])
@@ -615,6 +615,77 @@ for cy, c in ((13.3, 'colg_musgo_0'), (13.3, 'colg_hoja_0'), (13.3, 'colg_musgo_
 for yy in (14.2, 17.4, 20.6):                                                                       # remaches grandes de la fachada
     S('base_tuberia_v', 160.45, yy - 1.6, 0.62, orden=2, col=(0.7, 0.78, 0.8))
 
+def esclusa():
+    """Esclusa de la base (166–196), compuesta a mano en 5 tramos para que no se repita:
+    1) la selva se metió por la puerta, 2) checkpoint despejado, 3) puesto de control,
+    4) compuerta interior sellada entre dos tanques, 5) almacén antes del hangar de Aeris."""
+    P0, T0 = 7, 13
+    # ── techo continuo: viga y tubería ──
+    tira('base_viga', 166, 196, T0 - 0.33, 0.95, -13, col=(0.82, 0.87, 0.96))
+    tira('base_tubo', 166, 196, T0 - 0.98, 0.5, -12, col=(0.85, 0.9, 1.0))
+    # maquinaria lejana (parallax), pocas piezas y espaciadas
+    for x, e in ((169.5, 1.7), (180.0, 1.9), (191.5, 1.6)):
+        S('base_columna', x, P0 - 3, e, orden=-46, par=0.18, col=LEJOS)
+    S('base_tuberia_v', 175.2, P0 - 2, 1.2, orden=-46, par=0.18, col=LEJOS); S('base_tuberia_v', 175.95, P0 - 2, 1.05, orden=-46, par=0.18, col=LEJOS)
+
+    # ── 1) 166–171 · la selva entró: raíces gruesas, musgo, chatarra caída ──
+    S('base_raiz', 167.4, T0 + 0.15, 0.95, orden=-8, ancla='arriba', col=(0.85, 0.9, 0.85))
+    S('base_raiz', 170.2, T0 + 0.15, 0.7, orden=-8, ancla='arriba', flip=True, col=(0.8, 0.88, 0.82))
+    for x, c, e in ((166.6, 'colg_musgo_1', 0.8), (168.3, 'colg_hoja_3', 0.7), (169.2, 'colg_musgo_0', 0.75), (171.0, 'colg_hoja_1', 0.6)):
+        S(c, x, T0 - 0.1, e, orden=2, ancla='arriba', col=(0.8, 0.92, 0.85))
+    S('base_columna', 168.6, P0 - 0.2, 0.55, orden=-18, rot=-24, col=(0.55, 0.64, 0.62))       # pilar caído contra la pared
+    S('base_pantalla', 169.6, P0 - 0.1, 0.5, orden=2, rot=-14, col=(0.55, 0.68, 0.62))         # monitor roto en el piso
+    S('colg_musgo_0', 169.4, P0 + 0.45, 0.45, orden=3, ancla='arriba')
+    S('base_escombro', 167.2, P0 - 0.12, 0.62, orden=3)
+    for x, c, e in ((166.5, 'hierba_4', 0.6), (167.9, 'mata_0', 0.6), (168.9, 'hierba_2', 0.55), (170.4, 'hierba_5', 0.5), (171.2, 'hierba_0', 0.45)):
+        S(c, x, P0 - 0.12, e, orden=3, col=(0.75, 0.88, 0.8))
+    LUZ(168.5, 9.5, VERDOSO, 0.45, 3.0, pulso=False)
+
+    # ── 2) 171–175 · checkpoint: piso libre, rejilla y ventilador arriba ──
+    SA('base_ventilador', 172.4, 10.6, 0.55, -16, centro=True)
+    S('base_rejilla', 174.3, 10.4, 0.5, orden=-16, ancla='centro', col=(0.8, 0.85, 0.92))
+    S('base_lampara', 173.4, T0 - 0.25, 0.8, orden=-10, ancla='arriba'); LUZ(173.4, T0 - 1.4, CALIDA, 0.8, 3.6, pulso=False)
+
+    # ── 3) 175–181 · puesto de control: consola, UN monitor encima, emblema y alarma ──
+    S('base_tuberia_v', 175.6, P0 - 0.05, 1.0, orden=-21, col=(0.78, 0.84, 0.92))
+    S('base_consola', 178.0, P0 - 0.05, 0.78, orden=-14)
+    SA('base_monitor', 178.0, P0 + 1.55, 0.62, -15); LUZ(178.0, 9.6, CYAN, 0.6, 2.6, pulso=True)
+    S('base_logo', 180.4, 10.7, 0.5, orden=-19, ancla='centro'); LUZ(180.4, 10.7, ROJO, 0.45, 2.0, pulso=True)
+    S('base_alarma', 176.8, T0 - 0.2, 0.5, orden=-10, ancla='arriba', flipY=True); LUZ(176.8, T0 - 0.75, ROJO, 0.7, 2.4, pulso=True)
+    SA('base_chispas', 179.3, T0 - 0.15, 0.6, -9, arriba=True); LUZ(179.3, T0 - 1.0, AMBAR, 0.5, 1.8, pulso=True)
+    S('base_cable', 176.2, T0 - 0.2, 0.7, orden=-11, ancla='arriba')
+    S('base_barril', 180.6, P0 - 0.05, 0.6, orden=3, col=(0.85, 0.9, 0.95))
+    S('colg_musgo_1', 177.4, T0 - 0.1, 0.5, orden=-7, ancla='arriba', col=(0.8, 0.92, 0.85))
+
+    # ── 4) 181–191 · compuerta interior sellada, enmarcada por columnas y dos tanques ──
+    for x in (182.2, 190.8):
+        S('base_columna', x, P0 - 0.05, 0.94, orden=-17, col=(0.8, 0.86, 0.94))                  # marco de la esclusa
+        S('base_franja', x, P0 + 0.0, 0.25, orden=3, ancla='abajo')
+    S('base_puerta_fondo', 186.5, P0 - 0.05, 0.9, orden=-20)
+    SA('base_baliza', 186.5, P0 - 0.05 + 4.2 * 0.9, 0.5, -19); LUZ(186.5, 11.2, ROJO, 0.9, 3.2, pulso=True)
+    S('base_franja', 186.5, P0 + 0.0, 0.75, orden=3, ancla='abajo')
+    for x in (184.0, 189.0):
+        SA('base_tanque', x, P0 - 0.05, 0.64, -18); LUZ(x, P0 + 1.5, VERDOSO, 0.5, 2.4, pulso=True)
+    S('base_cable', 184.6, T0 - 0.2, 0.6, orden=-11, ancla='arriba', flip=True)
+    S('base_cable', 188.4, T0 - 0.2, 0.55, orden=-11, ancla='arriba')
+
+    # ── 5) 191–196 · almacén antes del hangar: cajas apiladas, barriles y vapor ──
+    S('base_caja', 192.3, P0 - 0.05, 0.68, orden=2, col=(0.85, 0.9, 0.85))
+    S('base_caja', 193.25, P0 - 0.05, 0.62, orden=2, flip=True, col=(0.8, 0.86, 0.8))
+    S('base_caja', 192.75, P0 - 0.05 + 1.2 * 0.62, 0.58, orden=2, col=(0.78, 0.84, 0.78))
+    S('base_barril', 194.4, P0 - 0.05, 0.62, orden=3, col=(0.85, 0.9, 0.95))
+    S('base_barril', 194.95, P0 - 0.05, 0.56, orden=2, rot=0, col=(0.72, 0.78, 0.84))
+    SA('base_vapor', 195.6, P0 - 0.05, 0.75, 4, a=0.75)
+    S('base_lampara', 193.6, T0 - 0.25, 0.75, orden=-10, ancla='arriba'); LUZ(193.6, T0 - 1.35, CALIDA, 0.7, 3.4, pulso=True)
+    S('base_rejilla', 195.2, 10.5, 0.45, orden=-16, ancla='centro', col=(0.8, 0.85, 0.92))
+    for x, c, e in ((191.6, 'hierba_0', 0.4), (195.1, 'hierba_2', 0.4)):
+        S(c, x, P0 - 0.12, e, orden=3, col=(0.75, 0.88, 0.8))
+
+    # primer plano (siluetas): un cable y un tubo, separados
+    S('base_cable', 178.8, T0 + 0.4, 1.2, orden=24, par=-0.15, ancla='arriba', col=SOMBRA)
+    S('base_tubo', 192.0, P0 - 1.15, 1.0, orden=24, par=-0.15, ancla='centro', col=SOMBRA, rot=-4)
+
+
 # ═════════ BASE · ESCLUSA (166–196) ═════════
 G(166, 240, 7, 'base')                 # esclusa + arena + servidores: un solo piso, sin costuras
 TECHO(160, 196, 13, 'base')
@@ -622,13 +693,14 @@ libres += [(170, 175)]
 CP(172, 7, 'Esclusa de la Base')
 NARRA(168, 7, 'Kael: Todo está cubierto de musgo... esta base lleva años dormida.')
 NARRA(189, 7, 'KIRO se esconde detrás de Kael: algo grande se mueve allá arriba.')
-# la selva entró por la puerta: raíces y musgo al principio, metal limpio al fondo
+# La decoración automática de la esclusa se calcula igual que antes (para no mover el azar del resto de la base)
+# y luego se reemplaza por una composición hecha a mano: antes salían 6 monitores iguales en fila.
+_marca = {k: len(D[k]) for k in ('sprites', 'anims', 'luces')}
 sala_base(166, 181, 7, 13, tema='pasillo', musgo=0.65, raices=0.35)
 sala_base(181, 196, 7, 13, tema='pasillo', musgo=0.25, raices=0.05)
-S('base_puerta_fondo', 186.5, 6.95, 0.88, orden=-20)                                                # compuerta interior, sellada
-SA('base_baliza', 186.5, 6.95 + 4.2 * 0.88, 0.5, -19); LUZ(186.5, 11.0, ROJO, 0.9, 3.2, pulso=True)
-S('base_franja', 186.5, 7.0, 0.7, orden=3, ancla='abajo')
-S('base_logo', 178.5, 10.4, 0.55, orden=-19, ancla='centro'); LUZ(178.5, 10.4, ROJO, 0.45, 2.0, pulso=True)
+for _k in ('sprites', 'anims', 'luces'):
+    D[_k][_marca[_k]:] = [e for e in D[_k][_marca[_k]:] if not (165.5 <= e['x'] <= 196.3)]
+esclusa()
 
 # ═════════ BASE · ARENA DE AERIS (196–222) ═════════
 TECHO(196, 222, 23, 'base')
@@ -642,11 +714,10 @@ D['jefes'].append(dict(n='Aeris', x=209, y=7))
 S('base_engranaje', 209, 15.5, 2.6, orden=-47, par=0.2, ancla='centro', col=LEJOS, rot=12)
 S('base_engranaje', 199.5, 19.5, 1.5, orden=-47, par=0.2, ancla='centro', col=LEJOS, rot=40)
 S('base_engranaje', 219.0, 10.5, 1.3, orden=-47, par=0.2, ancla='centro', col=LEJOS, rot=5)
-for tx in (198.6, 200.4, 202.2):
-    S('base_tuberia_v', tx, 6.0, 3.0, orden=-46, par=0.16, col=LEJOS)
-for tx, e in ((216.4, 2.6), (218.9, 3.2)):                                                          # lado derecho distinto al izquierdo
-    S('base_tuberia_v', tx, 6.0, e, orden=-46, par=0.16, col=LEJOS)
-S('base_columna', 221.0, 4.0, 1.9, orden=-46, par=0.18, col=LEJOS)
+LEJOS_ARENA = (0.26, 0.31, 0.4)
+for tx in (198.9, 199.75):
+    S('base_tuberia_v', tx, 6.0, 2.4, orden=-46, par=0.16, col=LEJOS_ARENA)
+S('base_tuberia_v', 218.6, 6.0, 2.8, orden=-46, par=0.16, col=LEJOS_ARENA)                         # lado derecho distinto al izquierdo
 S('base_logo', 209, 20.2, 1.35, orden=-19, ancla='centro'); LUZ(209, 20.2, ROJO, 0.9, 4.5, pulso=True)
 SA('base_tanque', 203.4, 6.95, 0.72, -18); SA('base_tanque', 205.2, 6.95, 0.64, -18, flip=True)    # incubadoras (una ya vacía)
 for k in range(3): SA('base_rack', 212.4 + k * 1.15, 6.95, 0.62, -17, col=(0.8, 0.86, 0.95))         # al otro lado, racks
@@ -672,9 +743,109 @@ S('base_raiz', 213.2, 23.2, 0.85, orden=-8, ancla='arriba', flip=True, col=(0.85
 S('rayo_luz', 206.5, 23.0, 1.5, orden=-9, rot=-16, a=0.35, ancla='arriba')
 S('rayo_luz', 212.0, 23.0, 1.2, orden=-9, rot=-19, a=0.28, ancla='arriba')
 techo_musgo(196, 222, 22.9, 0.55)
-piso_base(196, 222, 7, 0.25)
+_m = {k: len(D[k]) for k in ('sprites', 'anims', 'luces')}
+piso_base(196, 222, 7, 0.25)                                   # se calcula (azar) pero se reemplaza por el piso a mano
+for _k in ('sprites', 'anims', 'luces'):
+    D[_k][_m[_k]:] = [e for e in D[_k][_m[_k]:] if not (195.5 <= e['x'] <= 222.5)]
+S('base_escombro', 199.2, 6.88, 0.6, orden=3)
+S('base_barril', 207.2, 6.95, 0.58, orden=3, col=(0.85, 0.9, 0.95))
+SA('base_vapor', 211.0, 6.95, 0.8, 4, a=0.7)
+for x, c, e in ((198.0, 'hierba_4', 0.5), (206.4, 'hierba_2', 0.45), (214.8, 'mata_0', 0.5), (219.6, 'hierba_0', 0.45)):
+    S(c, x, 6.88, e, orden=3, col=(0.75, 0.88, 0.8))
 S('base_franja', 202.0, 7.02, 0.6, orden=3, ancla='abajo'); S('base_franja', 216.0, 7.02, 0.6, orden=3, ancla='abajo')
 frente_base(196, 222, 7, 23)
+
+def servidores():
+    """Sala de servidores a mano: 222–240 archivo (pasillo entre racks), 252–284 núcleo de datos."""
+    T0 = 15
+    for x0, x1 in ((222, 240), (252, 284)):
+        tira('base_viga', x0, x1, T0 - 0.33, 0.95, -13, col=(0.82, 0.87, 0.96))
+        tira('base_tubo', x0, x1, T0 - 0.98, 0.5, -12, col=(0.85, 0.9, 1.0))
+    L2 = (0.24, 0.29, 0.37)
+    for x, e in ((226.0, 1.8), (236.5, 1.6), (262.0, 2.0), (279.0, 1.7)):
+        S('base_columna', x, 4.0, e, orden=-46, par=0.18, col=L2)
+    S('base_engranaje', 270.5, 12.0, 1.5, orden=-47, par=0.22, ancla='centro', col=L2, rot=18)
+    # ── archivo (piso 7): dos bloques de racks con un pasillo y un puesto en medio ──
+    P0 = 7
+    for k in range(3): SA('base_rack', 223.6 + k * 1.3, P0 - 0.05, 0.74, -17, col=(0.85, 0.9, 0.98))
+    LUZ(225.0, 9.0, CYAN, 0.5, 2.8, pulso=True)
+    S('base_consola', 229.6, P0 - 0.05, 0.7, orden=-14)
+    SA('base_monitor', 229.6, P0 + 1.45, 0.55, -15); LUZ(229.6, 9.3, CYAN, 0.55, 2.4, pulso=True)
+    S('base_tuberia_v', 231.6, P0 - 0.05, 1.45, orden=-21, col=(0.78, 0.84, 0.92))
+    for k in range(2): SA('base_rack', 233.4 + k * 1.3, P0 - 0.05, 0.8, -17, col=(0.85, 0.9, 0.98))
+    S('base_rack_f0', 236.6, P0 - 0.05, 0.8, orden=-17, col=(0.55, 0.6, 0.68))                     # uno apagado
+    LUZ(234.0, 9.2, CYAN, 0.45, 2.6, pulso=True)
+    S('base_rejilla', 227.0, 12.2, 0.55, orden=-16, ancla='centro', col=(0.8, 0.85, 0.92))
+    SA('base_ventilador', 237.8, 12.0, 0.55, -16, centro=True)
+    S('base_lampara', 226.8, T0 - 0.25, 0.8, orden=-10, ancla='arriba'); LUZ(226.8, T0 - 1.4, CALIDA, 0.75, 3.6, pulso=False)
+    S('base_cable', 231.0, T0 - 0.2, 0.75, orden=-11, ancla='arriba')
+    S('base_alarma', 238.6, T0 - 0.2, 0.5, orden=-10, ancla='arriba', flipY=True); LUZ(238.6, T0 - 0.75, ROJO, 0.7, 2.4, pulso=True)
+    S('base_caja', 238.3, P0 - 0.05, 0.6, orden=2, col=(0.85, 0.9, 0.85))
+    for x, c in ((222.6, 'hierba_0'), (232.4, 'hierba_2')):
+        S(c, x, P0 - 0.12, 0.42, orden=3, col=(0.75, 0.88, 0.8))
+    # ── núcleo de datos (piso 8): pared de servidores grande, refrigerante y la terminal ──
+    P0 = 8
+    S('base_tanque_f0', 254.2, P0 - 0.05, 0.62, orden=-18, col=(0.7, 0.9, 0.95))                   # refrigerante
+    LUZ(254.2, 9.6, VERDOSO, 0.45, 2.4, pulso=True)
+    for k in range(4): SA('base_rack', 263.6 + k * 1.28, P0 - 0.05, 0.78, -17, col=(0.85, 0.9, 0.98))
+    for k in range(2): SA('base_monitor', 264.3 + k * 2.6, P0 + 3.35, 0.5, -15)
+    LUZ(265.5, 10.0, CYAN, 0.6, 3.2, pulso=True)
+    S('base_tuberia_v', 269.4, P0 - 0.05, 1.32, orden=-21, col=(0.78, 0.84, 0.92))
+    S('base_tuberia_v', 270.0, P0 - 0.05, 1.2, orden=-21, col=(0.7, 0.76, 0.86))
+    S('base_consola', 273.2, P0 - 0.05, 0.75, orden=-14); LUZ(273.2, 9.4, CYAN, 0.45, 2.2, pulso=False)
+    S('base_logo', 276.4, 11.6, 0.55, orden=-19, ancla='centro'); LUZ(276.4, 11.6, ROJO, 0.5, 2.2, pulso=True)
+    for k in range(2): SA('base_rack', 279.2 + k * 1.28, P0 - 0.05, 0.72, -17, col=(0.8, 0.86, 0.95))
+    SA('base_vapor', 271.8, P0 - 0.05, 0.75, 4, a=0.7)
+    S('base_barril', 275.4, P0 - 0.05, 0.6, orden=3, col=(0.85, 0.9, 0.95))
+    S('base_caja', 282.6, P0 - 0.05, 0.62, orden=2, col=(0.85, 0.9, 0.85))
+    for x, e in ((256.6, 0.8), (267.4, 0.75), (277.6, 0.8)):
+        S('base_lampara', x, T0 - 0.25, e, orden=-10, ancla='arriba'); LUZ(x, T0 - 0.25 - 1.45 * e, CALIDA, 0.7, 3.4, pulso=x > 270)
+    S('base_cable', 260.4, T0 - 0.2, 0.8, orden=-11, ancla='arriba', flip=True)
+    S('base_cable', 281.0, T0 - 0.2, 0.7, orden=-11, ancla='arriba')
+    SA('base_chispas', 262.2, T0 - 0.15, 0.6, -9, arriba=True); LUZ(262.2, T0 - 1.0, AMBAR, 0.5, 1.8, pulso=True)
+    S('base_rejilla', 258.8, 12.3, 0.5, orden=-16, ancla='centro', col=(0.8, 0.85, 0.92))
+    S('base_cable', 268.0, T0 + 0.4, 1.2, orden=24, par=-0.15, ancla='arriba', col=SOMBRA)
+    S('base_tubo', 236.0, 7 - 1.15, 1.0, orden=24, par=-0.15, ancla='centro', col=SOMBRA, rot=3)
+
+
+def sala_nemesis():
+    """Cámara del núcleo de NÉMESIS (318–350): la IA no tiene cuerpo, la sala ES el enemigo.
+    El ojo está en la pared del fondo; todo converge hacia él: cables, columnas y servidores."""
+    P0, T0, CX, CY = 1, 16, 336, 10.2
+    tira('base_viga', 318, 350, T0 - 0.33, 0.95, -13, col=(0.82, 0.87, 0.96))
+    tira('base_tubo', 318, 350, T0 - 0.98, 0.5, -12, col=(0.85, 0.9, 1.0))
+    L2 = (0.28, 0.33, 0.42)
+    # anillos de engranes detrás del ojo (parallax)
+    S('base_engranaje', CX, CY, 2.5, orden=-48, par=0.12, ancla='centro', col=(0.24, 0.28, 0.36), rot=8)
+    S('base_engranaje', CX - 8.0, CY + 2.6, 1.2, orden=-47, par=0.2, ancla='centro', col=L2, rot=30)
+    S('base_engranaje', CX + 8.4, CY + 1.8, 1.35, orden=-47, par=0.2, ancla='centro', col=L2, rot=4)
+    for x, e in ((324.0, 2.2), (324.75, 1.9), (347.6, 2.4)):
+        S('base_tuberia_v', x, P0 - 0.05, e, orden=-46, par=0.16, col=L2)
+    # el ojo (marco): el jefe dibuja encima la pupila que sigue a Kael
+    S('base_logo', CX, CY, 2.0, orden=-19, ancla='centro'); LUZ(CX, CY, ROJO, 1.4, 7.0, pulso=True)
+    # cables gruesos que bajan del techo hacia el ojo
+    for x, e, f in ((330.8, 1.0, False), (333.4, 0.8, True), (338.8, 0.8, False), (341.4, 1.0, True)):
+        S('base_cable', x, T0 - 0.2, e, orden=-11, ancla='arriba', flip=f)
+    # torres de servidores a los lados, simétricas pero no iguales
+    for k in range(2): SA('base_rack', 323.3 + k * 1.3, P0 - 0.05, 0.85, -17, col=(0.85, 0.9, 0.98))
+    for k in range(2): SA('base_rack', 347.4 + k * 1.3, P0 - 0.05, 0.85, -17, col=(0.85, 0.9, 0.98), flip=True)
+    LUZ(324.0, 3.2, CYAN, 0.6, 3.0, pulso=True); LUZ(348.0, 3.2, CYAN, 0.6, 3.0, pulso=True)
+    # tanques vacíos: los centinelas que ya venciste
+    for x, e in ((330.6, 0.7), (341.4, 0.7)):
+        S('base_tanque_f0', x, P0 - 0.05, e, orden=-18, col=(0.55, 0.62, 0.62))
+    # consola central bajo el ojo y franjas de peligro
+    S('base_consola', CX, P0 - 0.05, 0.85, orden=-14); LUZ(CX, 2.2, ROJO, 0.5, 2.6, pulso=True)
+    for x in (322.6, 349.2):
+        S('base_franja', x, P0, 0.3, orden=3, ancla='abajo')
+        SA('base_baliza', x, T0 - 0.2, 0.55, -10, arriba=True, flipY=True); LUZ(x, T0 - 0.8, ROJO, 0.8, 3.0, pulso=True)
+    for x in (327.0, 345.0):
+        S('base_alarma', x, T0 - 0.2, 0.55, orden=-10, ancla='arriba', flipY=True); LUZ(x, T0 - 0.8, ROJO, 0.8, 2.6, pulso=True)
+    # antesala (318–322): checkpoint y la compuerta que abre el Rex
+    S('base_lampara', 320.2, 12.75, 0.8, orden=-10, ancla='arriba'); LUZ(320.2, 11.6, CALIDA, 0.7, 3.2)
+    S('base_franja', 318.6, P0, 0.25, orden=3, ancla='abajo')
+    S('base_cable', 326.0, T0 + 0.4, 1.3, orden=24, par=-0.15, ancla='arriba', col=SOMBRA)
+    S('base_cable', 346.5, T0 + 0.4, 1.2, orden=24, par=-0.15, ancla='arriba', col=SOMBRA, flip=True)
+
 
 # ═════════ BASE · SALA DE SERVIDORES (222–284) ═════════
 TECHO(222, 284, 15, 'base')
@@ -692,8 +863,12 @@ CP(258, 8, 'Sala de Servidores')
 FRUTA(263, 8)
 NARRA(253, 8, 'KIRO capta la señal de NÉMESIS: viene de abajo, al fondo de la base.')
 NARRA(278, 8, 'Kael: No hay vuelta atrás... algo enorme respira ahí abajo.')
-sala_base(222, 240, 7, 15, tema='servidores', musgo=0.2)
+_m = {k: len(D[k]) for k in ('sprites', 'anims', 'luces')}
+sala_base(222, 240, 7, 15, tema='servidores', musgo=0.2)       # (azar intacto para el resto) y luego se reemplaza
 sala_base(252, 284, 8, 15, tema='servidores', musgo=0.15)
+for _k in ('sprites', 'anims', 'luces'):
+    D[_k][_m[_k]:] = [e for e in D[_k][_m[_k]:] if not (221.5 <= e['x'] <= 240.2 or 251.8 <= e['x'] <= 284.3)]
+servidores()
 # el foso eléctrico: racks caídos, chispas y franjas en las orillas
 techo_base(240, 252, 15, musgo=0.1, lamparas=False, alarmas=False)
 lejos_base(240, 252, 3, 15)
@@ -704,17 +879,25 @@ S('base_franja', 239.2, 7.02, 0.4, orden=3, ancla='abajo'); S('base_franja', 252
 SA('base_vapor', 251.0, 2.95, 0.8, 4, a=0.6)
 
 # ═════════ BASE · SALA DEL NÚCLEO · CENTINELA REX (284–318) ═════════
-G(284, 318, 1, 'base')                 # se baja de un salto: ya no se puede volver
-TECHO(284, 318, 13, 'base')
-G(318, 340, 32, 'base')
-D['meta'] = dict(x=315, y=1)          # el Rex aparece 9 tiles antes de la salida y la cierra hasta vencerlo
+G(284, 350, 1, 'base')                 # se baja de un salto: ya no se puede volver
+TECHO(284, 322, 13, 'base')
+TECHO(322, 350, 16, 'base')            # la cámara de NÉMESIS es más alta
+G(350, W + 12, 32, 'base')
+D['jefes'].append(dict(n='Centinela_Rex', x=306, y=1))      # el Rex pelea en su sala
+D['jefes'].append(dict(n='Nemesis', x=336, y=10.2))          # el ojo de NÉMESIS (centro de la cámara)
+D['meta'] = dict(x=347.5, y=1)        # la salida se abre al vencer a NÉMESIS
+CP(320, 1, 'Núcleo de NÉMESIS')
+P(327.5, 4.6, 'base_plat', 0.7)
+P(336, 7.2, 'base_plat', 0.8)
+P(344.5, 4.6, 'base_plat', 0.7)
+NARRA(319, 1, 'KIRO tiembla: toda la sala está viva. NÉMESIS no tiene cuerpo... ES la base.', dur=5)
 # el núcleo: el ojo de NÉMESIS domina la sala y los tanques de los centinelas la rodean
 S('base_engranaje', 301, 7.0, 2.4, orden=-47, par=0.2, ancla='centro', col=LEJOS, rot=20)
 S('base_logo', 301, 8.3, 1.8, orden=-19, ancla='centro'); LUZ(301, 8.3, ROJO, 1.2, 6.0, pulso=True)
 for i, (tx, e) in enumerate(((286.6, 0.85), (288.5, 0.78), (311.8, 0.9))):                         # tanques de distinto tamaño
     SA('base_tanque', tx, 0.95, e, -18, flip=i % 2 == 1)
 S('base_tanque_f0', 290.6, 1.62, 0.8, orden=-17, rot=-84, col=(0.55, 0.62, 0.62))                      # uno se cayó y está apagado
-for k in range(2): SA('base_rack', 313.6 + k * 1.2, 0.95, 0.7, -17, col=(0.8, 0.86, 0.95))
+for k in range(2): SA('base_rack', 312.9 + k * 1.2, 0.95, 0.7, -17, col=(0.8, 0.86, 0.95))
 LUZ(288.6, 2.6, VERDOSO, 0.8, 3.6, pulso=True); LUZ(312.4, 2.6, VERDOSO, 0.8, 3.6, pulso=True)
 for cx in (293.5, 308.5):
     S('base_columna', cx, 1, 0.95, orden=-14, col=(0.6, 0.66, 0.76))
@@ -722,11 +905,12 @@ for cx in (293.5, 308.5):
 S('base_consola', 297.0, 0.95, 0.75, orden=-14); S('base_escombro', 305.5, 0.88, 0.75, orden=-14, flip=True)
 SA('base_monitor', 297.0, 3.6, 0.6, -15); S('base_pantalla', 305.3, 4.4, 0.5, orden=-15, rot=7, ancla='centro', col=(0.6, 0.66, 0.7))
 LUZ(297, 4.1, CYAN, 0.5, 2.4, pulso=True); LUZ(305, 4.1, CYAN, 0.5, 2.4, pulso=True)
-SA('base_monitor', 315, 5.2, 1.0, -15); LUZ(315, 6.1, CYAN, 1.0, 4.0)
+SA('base_monitor', 315, 6.4, 0.8, -15); LUZ(315, 7.1, CYAN, 0.8, 3.4)
 techo_base(284, 318, 13, musgo=0.4, raices=0.12)
 SA('base_vapor', 289.8, 0.95, 0.9, 4, a=0.75)
-S('base_escombro', 292.0, 0.88, 0.7, orden=3); S('base_caja', 316.8, 0.95, 0.6, orden=2)
+S('base_escombro', 292.0, 0.88, 0.7, orden=3)
 frente_base(284, 318, 1, 13)
+sala_nemesis()
 
 # fondo de la base y primer plano del bosque
 D['fondoBase'].append(dict(x0=160, x1=W + 12, y0=-6, y1=34))

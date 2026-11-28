@@ -328,8 +328,8 @@ namespace PrimalEcho
                     if (hint.Length > 0) { Message = hint; Play(moverCursor); }
                     return;
                 }
-                if (Progress.UseFruit()) { Message = "FRUTA CONSUMIDA: +1 CORAZON"; Play(comprarMejora); }
-                else { Message = "LA VIDA YA ESTA COMPLETA"; Play(error); }
+                if (Progress.UseFruit()) { Message = "FRUTA CONSUMIDA: +1 CORAZÓN"; Play(comprarMejora); }
+                else { Message = "LA VIDA YA ESTÁ COMPLETA"; Play(error); }
                 return;
             }
             if (settings.upgrades.Length == 0) return;
@@ -342,7 +342,9 @@ namespace PrimalEcho
             else
             {
                 Message = Progress.Owns(upgrade.id) ? "YA INSTALADA" : !Progress.Available(Selection) ? "REQUIERE OTRA MEJORA"
-                    : Progress.Fragments < upgrade.cost ? "FALTAN FRAGMENTOS" : "FALTAN NUCLEOS DE CENTINELA";
+                    : Progress.Fragments < upgrade.cost ? "FALTAN FRAGMENTOS"
+                    : !Progress.HasPieces(upgrade) ? "FALTAN PIEZAS: CÉLULA Y LENTE (" + Progress.PieceCount + "/2)"
+                    : "FALTAN NÚCLEOS DE CENTINELA";
                 Play(error);
             }
         }

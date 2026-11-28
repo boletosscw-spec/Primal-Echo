@@ -64,6 +64,37 @@ namespace PrimalEcho
                 case "aeris_rayo": return Zap(nombre);
                 case "aeris_muerte": return MuerteAtlas(nombre);
 
+                // ---------- Centinela Rex ----------
+                case "rex_rugido": return RugidoRex(nombre, 2.0f, 58f);
+                case "rex_rugido_furia": return RugidoRex(nombre, 2.4f, 50f);
+                case "rex_grunido": return Grunido(nombre);
+                case "rex_paso": return Golpe(nombre, 0.32f, 52f, 30f, 320f, 1f);
+                case "rex_mordida": return Mordida(nombre);
+                case "rex_coletazo": return Silbido(nombre, 0.42f, 1400f, 260f, 0.08f);
+                case "rex_embestida": return Golpe(nombre, 0.6f, 44f, 26f, 700f, 1.1f);
+                case "rex_frenar": return Derrape(nombre);
+                case "rex_dano": return DanoMetal(nombre, 150f);
+                case "rex_aturdido": return Aturdido(nombre);
+                case "rex_muerte": return MuerteRex(nombre);
+
+                // ---------- NÉMESIS ----------
+                case "nemesis_despertar": return Encendido(nombre, 2.4f, true);
+                case "nemesis_fase": return Alarma(nombre);
+                case "nemesis_muerte": return Encendido(nombre, 3.6f, false);
+                case "nemesis_laser_carga": return Carga(nombre, 0.9f, 300f, 1600f);
+                case "nemesis_laser": return Haz(nombre, 0.55f, 95f);
+                case "nemesis_purga": return Haz(nombre, 0.7f, 60f);
+                case "nemesis_disparo": return Disparo(nombre);
+                case "nemesis_ojo_abrir": return Servo(nombre, 0.5f, true);
+                case "nemesis_ojo_cerrar": return Servo(nombre, 0.4f, false);
+                case "nemesis_bloqueo": return Campana(nombre, 0.3f, new[] { 1320f, 1980f, 3150f }, 0.06f);
+                case "nemesis_dano": return Falla(nombre, 0.35f);
+                case "nemesis_nodo": return Falla(nombre, 0.8f);
+                case "nemesis_eco": return Holograma(nombre);
+                case "nemesis_apagon_carga": return Carga(nombre, 2.6f, 70f, 900f);
+                case "nemesis_apagon": return Haz(nombre, 1.2f, 45f);
+                case "nemesis_sobrecarga": return Falla(nombre, 1.4f);
+
                 // ---------- Compuertas de la base ----------
                 case "compuerta_retumbo": return Sirena(nombre);
                 case "compuerta_caida": return Silbido(nombre, 0.3f, 1500f, 400f, 0.03f);
@@ -491,6 +522,189 @@ namespace PrimalEcho
                     if (tk > 0f && tk < 0.07f) s += Mathf.Sin(Tau * (1100f * tk + 9000f * tk * tk)) * Env(tk, 0.001f, 0.02f) * gan[k];
                 }
                 return s;
+            });
+        }
+
+        // ================= Centinela Rex =================
+
+        // Rugido enorme y metálico: voz grave con sub-bajo, aliento y resonancia de placas
+        private static AudioClip RugidoRex(string n, float dur, float f0)
+        {
+            var o = new Osc(); var o2 = new Osc(); var sub = new Osc(); var lp = new Lp(); var lp2 = new Lp(); var m1 = new Osc(); var m2 = new Osc();
+            return Clip(n, dur, (t, p) =>
+            {
+                float env = p < 0.18f ? p / 0.18f : Mathf.Pow(1f - (p - 0.18f) / 0.82f, 1.15f);
+                float f = f0 * (1f + 0.35f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, p * 1.3f))) * (1f + 0.03f * R());
+                float am = 0.6f + 0.4f * Mathf.Sin(Tau * 19f * t + 2f * Mathf.Sin(Tau * 3f * t));
+                float voz = lp2.F((o.Sierra(f) + 0.7f * o2.Sierra(f * 1.498f)) * am, 1100f);
+                float grave = 0.7f * sub.Sin(f * 0.5f);
+                float aliento = lp.F(R(), 900f) * 1.1f;
+                float metal = 0.16f * (m1.Sin(260f + 30f * Mathf.Sin(Tau * 2f * t)) + m2.Sin(391f));
+                return (float)Math.Tanh((voz + grave + aliento + metal) * env * 2.2f);
+            });
+        }
+
+        // Gruñido de aviso: ronroneo grave y entrecortado
+        private static AudioClip Grunido(string n)
+        {
+            var o = new Osc(); var sub = new Osc(); var lp = new Lp(); var lp2 = new Lp();
+            return Clip(n, 1.0f, (t, p) =>
+            {
+                float env = Mathf.Sin(Mathf.PI * p) * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Tau * 9f * t)));
+                float f = 46f + 8f * p;
+                float s = lp2.F(o.Sierra(f) + 0.8f * sub.Sin(f * 0.5f), 420f) + lp.F(R(), 300f) * 1.4f;
+                return (float)Math.Tanh(s * env * 2.4f);
+            });
+        }
+
+        // Mordida: chasquido de mandíbulas de metal
+        private static AudioClip Mordida(string n)
+        {
+            var o = new Osc(); var hp = new Hp(); var m1 = new Osc(); var m2 = new Osc();
+            return Clip(n, 0.35f, (t, p) =>
+            {
+                float clac = hp.F(R(), 2200f) * Env(t, 0.0005f, 0.018f) * 1.5f;
+                float cuerpo = o.Sin(Exp(220f, 90f, p)) * Env(t, 0.001f, 0.06f);
+                float metal = (0.4f * m1.Sin(1240f) + 0.3f * m2.Sin(1870f)) * Env(t, 0.001f, 0.09f);
+                return (float)Math.Tanh((clac + cuerpo + metal) * 1.4f);
+            });
+        }
+
+        // Derrape de garras sobre el piso de metal
+        private static AudioClip Derrape(string n)
+        {
+            var lp = new Lp(); var hp = new Hp(); var chirrido = new Osc();
+            return Clip(n, 0.55f, (t, p) =>
+            {
+                float raspa = hp.F(lp.F(R(), 3200f), 700f) * (0.7f + 0.3f * Mathf.Sin(Tau * 47f * t));
+                float chi = 0.25f * chirrido.Sin(Exp(1900f, 1100f, p));
+                return (raspa + chi) * (1f - p) * Mathf.Min(1f, t / 0.02f);
+            });
+        }
+
+        // Golpe recibido en blindaje: tonk metálico con un quejido corto
+        private static AudioClip DanoMetal(string n, float f0)
+        {
+            var o = new Osc(); var m1 = new Osc(); var m2 = new Osc(); var lp = new Lp();
+            return Clip(n, 0.4f, (t, p) =>
+            {
+                float tonk = (0.5f * m1.Sin(f0 * 4.1f) + 0.35f * m2.Sin(f0 * 6.7f)) * Env(t, 0.001f, 0.08f);
+                float queja = lp.F(o.Sierra(Exp(f0, f0 * 0.6f, p)), 600f) * Env(t, 0.02f, 0.15f);
+                return (float)Math.Tanh((tonk + queja) * 1.6f);
+            });
+        }
+
+        // Muerte del Rex: último rugido que se apaga en un motor que se detiene
+        private static AudioClip MuerteRex(string n)
+        {
+            var o = new Osc(); var o2 = new Osc(); var lp = new Lp(); var lp2 = new Lp();
+            return Clip(n, 3.2f, (t, p) =>
+            {
+                float f = Exp(70f, 22f, p);
+                float voz = lp2.F(o.Sierra(f) + 0.6f * o2.Sierra(f * 1.5f), Exp(1200f, 200f, p)) * (p < 0.08f ? p / 0.08f : 1f - p);
+                float vapor = lp.F(R(), Exp(2600f, 300f, p)) * Env(t, 0.3f, 0.9f) * 0.7f;
+                return (float)Math.Tanh((voz + vapor) * 2f);
+            });
+        }
+
+        // ================= NÉMESIS =================
+
+        // Encendido (true) o apagado (false) de una máquina enorme: zumbido que sube o cae, con fallas
+        private static AudioClip Encendido(string n, float dur, bool sube)
+        {
+            var o = new Osc(); var o2 = new Osc(); var lp = new Lp(); var hp = new Hp();
+            return Clip(n, dur, (t, p) =>
+            {
+                float q = sube ? p : 1f - p;
+                float f = Exp(32f, 140f, q);
+                float zumbido = lp.F(o.Sierra(f) + 0.5f * o2.Cuadrada(f * 2.01f), 400f + 1800f * q);
+                bool falla = Mathf.Repeat(t * (sube ? 7f : 11f), 1f) < 0.12f && R() > -0.2f;
+                float chispa = falla ? hp.F(R(), 3000f) * 0.8f : 0f;
+                float env = sube ? Mathf.Min(1f, p * 3f) * (p > 0.85f ? (1f - p) / 0.15f * 0.6f + 0.4f : 1f) : Mathf.Pow(1f - p, 0.8f);
+                return (float)Math.Tanh((zumbido * (falla ? 0.3f : 1f) + chispa) * env * 1.8f);
+            });
+        }
+
+        // Alarma de cambio de fase: dos tonos distorsionados
+        private static AudioClip Alarma(string n)
+        {
+            var o = new Osc(); var o2 = new Osc(); var lp = new Lp();
+            return Clip(n, 1.5f, (t, p) =>
+            {
+                float f = Mathf.Repeat(t, 0.5f) < 0.25f ? 220f : 165f;
+                float s = lp.F(o.Sierra(f) + 0.6f * o2.Cuadrada(f * 1.01f), 1500f);
+                return (float)Math.Tanh(s * 2.5f) * 0.6f * (1f - p * 0.5f);
+            });
+        }
+
+        // Carga: chillido eléctrico que sube de tono
+        private static AudioClip Carga(string n, float dur, float f0, float f1)
+        {
+            var o = new Osc(); var fm = new Osc(); var hp = new Hp();
+            return Clip(n, dur, (t, p) =>
+            {
+                float f = Exp(f0, f1, p * p);
+                float s = o.Sin(f + fm.Sin(f * 0.5f) * f * 0.3f) * 0.5f + hp.F(R(), 4000f) * 0.12f * p;
+                return s * Mathf.Min(1f, p * 4f) * (0.8f + 0.2f * Mathf.Sin(Tau * 30f * t));
+            });
+        }
+
+        // Haz de energía: zumbido grave muy saturado con crepitar
+        private static AudioClip Haz(string n, float dur, float f0)
+        {
+            var o = new Osc(); var o2 = new Osc(); var hp = new Hp(); var lp = new Lp();
+            return Clip(n, dur, (t, p) =>
+            {
+                float zumbido = o.Sierra(f0) + o2.Sierra(f0 * 1.02f) + 0.5f * o.Cuadrada(f0 * 3f);
+                float crepita = hp.F(R(), 2500f) * (R() > 0.6f ? 1.2f : 0.25f);
+                float s = lp.F(zumbido, 2500f) + crepita;
+                return (float)Math.Tanh(s * 1.5f) * Env(t, 0.01f, dur * 0.5f);
+            });
+        }
+
+        // Disparo del ojo: "piu" sintético grave
+        private static AudioClip Disparo(string n)
+        {
+            var o = new Osc(); var o2 = new Osc();
+            return Clip(n, 0.25f, (t, p) => (o.Cuadrada(Exp(1400f, 220f, p)) * 0.5f + o2.Sin(Exp(700f, 110f, p)) * 0.5f) * Env(t, 0.002f, 0.08f));
+        }
+
+        // Servo del párpado del ojo
+        private static AudioClip Servo(string n, float dur, bool abre)
+        {
+            var o = new Osc(); var lp = new Lp();
+            return Clip(n, dur, (t, p) =>
+            {
+                float f = abre ? Exp(180f, 420f, p) : Exp(420f, 160f, p);
+                float motor = lp.F(o.Cuadrada(f) * (0.7f + 0.3f * Mathf.Sin(Tau * 60f * t)), 1800f);
+                float tope = p > 0.88f ? Env(t - dur * 0.88f, 0.001f, 0.03f) * R() : 0f;
+                return (motor * 0.5f + tope) * Mathf.Sin(Mathf.PI * Mathf.Min(1f, p * 1.1f));
+            });
+        }
+
+        // Falla digital: trozos de ruido y tonos que se cortan (daño, nodo roto, sobrecarga)
+        private static AudioClip Falla(string n, float dur)
+        {
+            var o = new Osc(); var hp = new Hp(); var lp = new Lp();
+            float tono = 300f + (float)rng.NextDouble() * 900f; float cambio = 0f;
+            return Clip(n, dur, (t, p) =>
+            {
+                if (t > cambio) { cambio = t + 0.02f + (float)rng.NextDouble() * 0.05f; tono = 150f + (float)rng.NextDouble() * 1600f; }
+                float trozo = Mathf.Repeat(t * 23f, 1f) < 0.6f ? 1f : 0f;
+                float s = o.Cuadrada(tono) * 0.45f * trozo + hp.F(R(), 1500f) * 0.5f + lp.F(R(), 200f) * Env(t, 0.002f, 0.1f) * 2f;
+                return (float)Math.Tanh(s * 1.4f) * Mathf.Pow(1f - p, 0.7f);
+            });
+        }
+
+        // Aparición de un eco holográmico: barrido brillante con trémolo
+        private static AudioClip Holograma(string n)
+        {
+            var a = new Osc(); var b = new Osc(); var c = new Osc();
+            return Clip(n, 1.1f, (t, p) =>
+            {
+                float f = Exp(220f, 880f, p);
+                float s = a.Sin(f) + 0.6f * b.Sin(f * 1.5f) + 0.4f * c.Triangular(f * 2.02f);
+                return s * 0.35f * Mathf.Sin(Mathf.PI * p) * (0.6f + 0.4f * Mathf.Sin(Tau * 14f * t));
             });
         }
 

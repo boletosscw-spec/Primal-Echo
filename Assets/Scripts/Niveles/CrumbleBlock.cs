@@ -4,6 +4,8 @@ using UnityEngine;
 namespace PrimalEcho
 {
     // Piedra que tiembla al pisarla, cae y reaparece.
+    // Es de un solo sentido: se atraviesa desde abajo. Antes era un bloque sólido y, al reaparecer,
+    // hacía de techo sobre el foso: el hongo de abajo estrellaba a Kael contra ella y ya no podía salir.
     [RequireComponent(typeof(BoxCollider2D))]
     public sealed class CrumbleBlock : MonoBehaviour
     {
@@ -22,6 +24,13 @@ namespace PrimalEcho
             box = GetComponent<BoxCollider2D>();
             renderers = GetComponentsInChildren<SpriteRenderer>(true);
             if (visual != null) rest = visual.localPosition;
+
+            // Solo sólida por arriba
+            box.usedByEffector = true;
+            var effector = GetComponent<PlatformEffector2D>();
+            if (effector == null) effector = gameObject.AddComponent<PlatformEffector2D>();
+            effector.useOneWay = true;
+            effector.surfaceArc = 170f;
         }
 
         private void OnCollisionEnter2D(Collision2D c) => TryStart(c.collider);
@@ -46,11 +55,23 @@ namespace PrimalEcho
             if (visual != null) visual.localPosition = rest;
             Set(false);
             yield return new WaitForSeconds(respawnSeconds);
+            // No reaparece mientras Kael esté dentro o justo debajo (no lo encierra ni lo empuja)
             var player = GameObject.FindGameObjectWithTag("Player");
-            while (player != null && box.bounds.Contains(new Vector3(player.transform.position.x, player.transform.position.y + 0.3f, box.bounds.center.z)))
+            var playerBody = player != null ? player.GetComponent<Collider2D>() : null;
+            while (playerBody != null && Overlaps(playerBody.bounds))
                 yield return new WaitForSeconds(0.2f);
             Set(true);
             busy = false;
+        }
+
+        private bool Overlaps(Bounds kael)
+        {
+            // (los bounds de un collider apagado vienen vacíos: se calculan a mano)
+            Vector3 scale = transform.lossyScale;
+            var zone = new Bounds(transform.TransformPoint(box.offset),
+                                  new Vector3(box.size.x * Mathf.Abs(scale.x), box.size.y * Mathf.Abs(scale.y), 1f));
+            zone.Expand(new Vector3(0.2f, 0.4f, 10f));
+            return zone.Intersects(kael);
         }
 
         private void Set(bool solid)

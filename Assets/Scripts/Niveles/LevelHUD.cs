@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PrimalEcho
@@ -16,11 +17,18 @@ namespace PrimalEcho
         /// <summary>Fragmentos recogidos y totales del nivel actual (los muestra el inventario del brazalete).</summary>
         public static int LevelShards => instance != null ? instance.shards : 0;
         public static int LevelShardTotal => instance != null ? instance.totalShards : 0;
+        /// <summary>Tiempo del nivel en segundos (lo usa la pantalla de nivel completado).</summary>
+        public static float Elapsed => instance != null ? instance.elapsed : 0f;
         private KaelHealth health;
         private KaelRespawn respawn;
         private int maxHealth, shards, lastHp = -1;
-        private float elapsed, messageUntil, hitUntil;
+        private float elapsed, messageUntil, messageStart, hitUntil;
         private string message;
+        // Avisos: se muestran de uno en uno, en orden, y esperan si hay un diálogo o un aviso de jefe en pantalla
+        private readonly Queue<(string text, float seconds)> pending = new Queue<(string, float)>();
+        private HoloText messagePanel;
+        private const float MinMessageSeconds = 1.6f;
+        private bool messageOnScreen;
         private static bool stopped;
 
         public static void StopTimer() => stopped = true;
@@ -42,7 +50,7 @@ namespace PrimalEcho
         private void Awake() { stopped = false; instance = this; }
         private void OnEnable() => EchoShard.Collected += OnShard;
         private void OnDisable() => EchoShard.Collected -= OnShard;
-        private void OnShard() { shards++; Show("Fragmento de eco recogido"); }
+        private void OnShard() { shards++; } // el contador de arriba a la derecha ya lo muestra: sin aviso extra
 
         private void Start()
         {
@@ -59,18 +67,43 @@ namespace PrimalEcho
                     respawn.Respawned += () => Show("El eco te devuelve a " + respawn.CheckpointName);
                 }
             }
-            Show(intro, 5f);
+            Show(intro, 3.5f);
         }
 
         private void Show(string text, float seconds = 3f)
         {
-            message = text;
-            messageUntil = Time.time + seconds;
+            if (string.IsNullOrEmpty(text)) return;
+            // El mismo aviso otra vez (p. ej. dos fragmentos seguidos): solo se alarga
+            if (text == message && Time.time < messageUntil) { messageUntil = Mathf.Max(messageUntil, Time.time + seconds); return; }
+            foreach (var p in pending) if (p.text == text) return;
+            if (pending.Count >= 3) pending.Dequeue(); // nunca se juntan más de 3 esperando
+            pending.Enqueue((text, seconds));
+        }
+
+        private static bool ScreenBusy => Textos.Bloqueado;
+
+        private void UpdateMessages()
+        {
+            messageOnScreen = false;
+            if (LevelGoal.Completado) { pending.Clear(); message = null; Textos.Soltar(this); return; } // al terminar, solo el panel final
+            bool showing = !string.IsNullOrEmpty(message) && Time.time < messageUntil;
+            if (ScreenBusy || (showing && !Textos.Tomar(this))) { messageUntil += Time.deltaTime; messageStart += Time.deltaTime; return; } // espera su turno
+            if (!showing) Textos.Soltar(this);
+            if (!showing && pending.Count > 0 && Textos.Tomar(this))
+            {
+                var (text, seconds) = pending.Dequeue();
+                message = text;
+                messagePanel = new HoloText(text, 260);
+                messageStart = Time.time;
+                messageUntil = Time.time + Mathf.Max(seconds, Textos.TiempoLectura(text)); // siempre da tiempo de leerlo
+            }
+            messageOnScreen = !string.IsNullOrEmpty(message) && Time.time < messageUntil;
         }
 
         private void Update()
         {
             if (!stopped) elapsed += Time.deltaTime;
+            UpdateMessages();
             int hp = health != null ? health.Remaining : 0;
             if (lastHp >= 0 && hp < lastHp) hitUntil = Time.time + 0.25f;
             lastHp = hp;
@@ -131,6 +164,7 @@ namespace PrimalEcho
 
         private void OnGUI()
         {
+            HudEstilo.EmpezarGUI(); // dibuja dentro de la imagen del juego (sin las franjas negras)
             Load();
             if (font == null || panel == null) return;
             int ui = Mathf.Max(2, Mathf.RoundToInt(Screen.height / 480f));   // un píxel del arte = ui píxeles de pantalla
@@ -175,7 +209,7 @@ namespace PrimalEcho
             float shardW = Mathf.Max(TextWidth(balance, ui), TextWidth(levelText, ui));
             float rw = Mathf.Max(TextWidth(time, ui) + 0f, (showShards ? 24 * ui + shardW : 0f)) + 2 * pad;
             float rh = (showShards ? 22 * ui : 0) + 10 * ui + 2 * pad;
-            float rx = Screen.width - margin - rw;
+            float rx = HudEstilo.AnchoPantalla - margin - rw;
             NineSlice(panel, new Rect(rx, margin, rw, rh), 4, ui);
             float ry = margin + pad;
             if (showShards)
@@ -192,17 +226,14 @@ namespace PrimalEcho
             }
             Label(time, rx + pad, ry + 1 * ui, ui, Text);
 
-            // ── Aviso inferior ──
-            if (Time.time < messageUntil && !string.IsNullOrEmpty(message))
+            // ── Aviso inferior: panel con varias líneas si no cabe, por encima de la barra de los jefes ──
+            if (messageOnScreen && messagePanel != null && !string.IsNullOrEmpty(message))
             {
-                string msg = Clean(message);
-                float mw = TextWidth(msg, ui) + 2 * pad, mh = 10 * ui + 2 * pad;
-                float fade = Mathf.Clamp01((messageUntil - Time.time) / 0.4f);
-                GUI.color = new Color(1f, 1f, 1f, fade);
-                var box = new Rect((Screen.width - mw) / 2f, Screen.height - mh - 24 * ui, mw, mh);
-                NineSlice(panel, box, 4, ui);
-                Label(msg, box.x + pad, box.y + pad + ui, ui, Text);
-                GUI.color = old;
+                float fade = Mathf.Clamp01((Time.time - messageStart) / 0.25f) * Mathf.Clamp01((messageUntil - Time.time) / 0.4f);
+                float mw = messagePanel.Width(ui), mh = messagePanel.Height(ui);
+                float rise = Mathf.Round((1f - Mathf.Clamp01((Time.time - messageStart) / 0.25f)) * 6f) * ui;
+                Color border = message.StartsWith("Kiro") ? HoloText.Green : HoloText.Cyan;
+                messagePanel.Draw((HudEstilo.AnchoPantalla - mw) / 2f, HudEstilo.AltoPantalla - mh - 44 * ui + rise, ui, fade, border);
             }
         }
     }

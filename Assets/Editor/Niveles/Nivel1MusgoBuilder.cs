@@ -709,7 +709,7 @@ namespace PrimalEcho.Editor
             box.isTrigger = true; box.size = new Vector2(1.6f, 3f);
             var goal = go.AddComponent<LevelGoal>();
             SetField(goal, "levelTitle", d.completado);
-            SetField(goal, "levelSubtitle", string.IsNullOrEmpty(d.subMeta) ? "Siguiente: Base de NÉMESIS" : d.subMeta);
+            SetField(goal, "levelSubtitle", d.subMeta ?? ""); // vacío: la pantalla muestra tiempo y fragmentos
             go.AddComponent<NextLevelExit>().Configure(d.siguiente, !d.metaSinLlave);
         }
 

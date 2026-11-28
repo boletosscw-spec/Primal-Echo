@@ -318,20 +318,10 @@ namespace PrimalEcho
         private void OnGUI()
         {
             if (!engaged || muerto || health == null || pixel == null) return;
-            float width = Mathf.Min(520f, Screen.width * 0.5f), x = (Screen.width - width) / 2f, y = Screen.height - 54f;
-            var label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-            label.normal.textColor = new Color(1f, 0.92f, 0.8f);
-            string sufijo = string.IsNullOrEmpty(NombreFase) ? "" : " · " + NombreFase;
-            GUI.Label(new Rect(x, y - 26f, width, 24f), NombreVisible + sufijo, label);
-            Color old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.7f);
-            GUI.DrawTexture(new Rect(x - 3f, y - 3f, width + 6f, 18f), pixel);
-            GUI.color = fase >= 3 ? new Color(1f, 0.35f, 0.2f) : fase == 2 ? new Color(1f, 0.75f, 0.25f) : new Color(0.25f, 0.85f, 1f);
-            GUI.DrawTexture(new Rect(x, y, width * Mathf.Clamp01((float)health.Remaining / maxHealth), 12f), pixel);
-            // Marcas de fase
-            GUI.color = new Color(1f, 1f, 1f, 0.6f);
-            foreach (float u in Umbrales) GUI.DrawTexture(new Rect(x + width * u - 1f, y - 2f, 2f, 16f), pixel);
-            GUI.color = old;
+            if (Event.current.type != EventType.Repaint) return;
+            string sufijo = string.IsNullOrEmpty(NombreFase) ? "" : " - " + NombreFase;
+            Color color = fase >= 3 ? new Color(1f, 0.35f, 0.2f) : fase == 2 ? new Color(1f, 0.75f, 0.25f) : new Color(0.25f, 0.85f, 1f);
+            HudEstilo.BarraJefe((NombreVisible + sufijo).ToUpperInvariant(), (float)health.Remaining / maxHealth, color, Umbrales);
         }
     }
 }

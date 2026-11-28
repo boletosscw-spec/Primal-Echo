@@ -38,6 +38,13 @@ namespace PrimalEcho
         private bool drawing;
 
         public void AddDamage(int amount) => damage += amount;
+
+        // ARCO DE PLASMA (mejora del brazalete): la flecha se vuelve un rayo cian que no cae, va más rápido,
+        // hace más daño y atraviesa hasta 3 enemigos.
+        private bool plasma;
+        private int plasmaBonus;
+        public bool Plasma => plasma;
+        public void EnablePlasma(int bonus) { plasma = true; plasmaBonus = Mathf.Max(1, bonus); }
         public int Damage => damage;
 
         public bool Rooted => Time.time < rootedUntil;
@@ -184,6 +191,37 @@ namespace PrimalEcho
             reticleSprite.color = new Color(1f, 0.95f, 0.6f, 0.55f + 0.3f * Mathf.Sin(Time.time * 10f));
         }
 
+        private static Material materialEstela;
+
+        /// <summary>Aspecto del disparo de plasma: flecha cian brillante, luz y estela.</summary>
+        private static void PlasmaVisual(GameObject arrow, Rigidbody2D rb)
+        {
+            if (rb != null) rb.gravityScale = 0f;                    // el plasma no cae
+            foreach (var sr in arrow.GetComponentsInChildren<SpriteRenderer>())
+                sr.color = new Color(0.55f, 1f, 1f, 1f);
+            var light = arrow.AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+            light.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Point;
+            light.color = new Color(0.35f, 0.95f, 1f);
+            light.intensity = 1.4f;
+            light.pointLightOuterRadius = 2.2f;
+            light.pointLightInnerRadius = 0.2f;
+            var trail = arrow.AddComponent<TrailRenderer>();
+            if (materialEstela == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default") ?? Shader.Find("Sprites/Default");
+                if (shader != null) materialEstela = new Material(shader);
+            }
+            trail.sharedMaterial = materialEstela;
+            trail.time = 0.18f;
+            trail.startWidth = 0.32f;
+            trail.endWidth = 0f;
+            trail.startColor = new Color(0.5f, 1f, 1f, 0.9f);
+            trail.endColor = new Color(0.1f, 0.6f, 1f, 0f);
+            trail.numCapVertices = 2;
+            var reference = arrow.GetComponentInChildren<SpriteRenderer>();
+            if (reference != null) { trail.sortingLayerID = reference.sortingLayerID; trail.sortingOrder = reference.sortingOrder - 1; }
+        }
+
         private void Release(Vector2 dir)
         {
             GameObject prefab = driver != null ? driver.ArrowPrefab : null;
@@ -203,11 +241,13 @@ namespace PrimalEcho
             }
             arrow.transform.localScale = arrow.transform.localScale * arrowScale;
             if (!arrow.TryGetComponent(out ArrowHit hit)) hit = arrow.AddComponent<ArrowHit>();
-            hit.Init(dir, damage);
+            hit.Init(dir, damage + (plasma ? plasmaBonus : 0));
+            if (plasma) hit.Perforar(3);
             var proj = arrow.GetComponent<ArrowProjectile>();
             if (proj != null) proj.Launch(dir);
             var rb = arrow.GetComponent<Rigidbody2D>();
-            if (rb != null) rb.linearVelocity = dir * arrowSpeed;
+            if (rb != null) rb.linearVelocity = dir * arrowSpeed * (plasma ? 1.25f : 1f);
+            if (plasma) PlasmaVisual(arrow, rb);
         }
     }
 }
