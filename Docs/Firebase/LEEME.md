@@ -43,4 +43,4 @@ El juego **escribe** estos campos; la PWA y la app **los leen**. La colección `
 | `Assets/Scripts/Firebase/CuentaJugador.cs` | Iniciar sesión, crear cuenta, recuperar contraseña y recordar la sesión |
 | `Assets/Scripts/Firebase/Firestore.cs` | Leer y escribir documentos de Firestore (API REST) |
 | `Assets/Scripts/Firebase/GuardadoNube.cs` | `GuardadoNube.Subir(datos)` y `GuardadoNube.Descargar(...)` con el progreso del jugador |
-| `Assets/Scripts/Menu/MenuInicio.Cuenta.cs` | Pantallas de login y registro en el menú de inicio |
+| `Assets/Scripts/Interfaz/Menu_Principal/MenuInicio.Cuenta.cs` | Pantallas de login y registro en el menú de inicio |

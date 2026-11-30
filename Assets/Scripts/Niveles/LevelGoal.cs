@@ -50,15 +50,14 @@ namespace PrimalEcho
             // Los textos viejos guardados en las escenas ("NIVEL 1 COMPLETADO" en todos los niveles) se ignoran
             if (!string.IsNullOrEmpty(levelTitle) && levelTitle != "NIVEL 1 COMPLETADO") return levelTitle;
             if (scene.Contains("Tutorial") || scene.Contains("_00")) return "TUTORIAL COMPLETADO";
-            if (scene.Contains("_02") || scene.Contains("Templo")) return "NIVEL 2 COMPLETADO";
+            if (scene.Contains("_02")) return "NIVEL 2 COMPLETADO";
             if (scene.Contains("_01") || scene.Contains("Valle")) return "NIVEL 1 COMPLETADO";
             return "NIVEL COMPLETADO";
         }
 
         private string BuildSubtitle()
         {
-            // Se ignoran los textos viejos que el constructor dejó guardados en las escenas
-            // ("Siguiente: Base de NÉMESIS" salía hasta en el tutorial)
+            // Los subtítulos heredados con el destino se reemplazan por las estadísticas.
             bool viejo = string.IsNullOrEmpty(levelSubtitle) || levelSubtitle.Contains("Bosque de las Ruinas")
                 || levelSubtitle.StartsWith("Siguiente") || levelSubtitle.Contains("NÉMESIS") || levelSubtitle.Contains("NEMESIS");
             if (!viejo) return levelSubtitle;

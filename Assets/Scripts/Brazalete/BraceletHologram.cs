@@ -257,7 +257,7 @@ namespace PrimalEcho
                     "SE GASTA EN MEJORAS: LANZA II Y FLECHAS II");
             if (LabKey.Has)
                 Add(key, "LLAVE DE LA BASE",
-                    "La encontraste en el Nivel 1. Abre la barrera de la entrada a la base de NÉMESIS en el Nivel 2: solo acércate a la barrera.",
+                    "La encontraste en el Nivel 1. Abre la barrera de la entrada a la Base Tecnológica en el Nivel 2: solo acércate a la barrera.",
                     "SE USA SOLA AL LLEGAR A LA BARRERA DE LA BASE");
             if (progress.HasPiece(BraceletProgress.Celula))
                 Add(Resources.Load<Texture2D>(ItemPickup.PiezaIcon(BraceletProgress.Celula)), "CÉLULA DE PLASMA",

@@ -22,7 +22,7 @@ namespace PrimalEcho.Editor
         private const string ANIM_OUTPUT_FOLDER = "Assets/Arte/Animaciones/Kael";
         private const string CONTROLLER_PATH = ANIM_OUTPUT_FOLDER + "/Kael.controller";
         private const string PREFABS_FOLDER = "Assets/Prefabs";
-        private const string ARROW_PREFAB_PATH = PREFABS_FOLDER + "/Arrow.prefab";
+        private const string ARROW_PREFAB_PATH = PREFABS_FOLDER + "/Flecha_de_Kael.prefab";
 
         [Serializable]
         private class InventarioItem
@@ -82,14 +82,15 @@ namespace PrimalEcho.Editor
             }
 
             Dictionary<string, AnimationClip> clipsByAnimName = new Dictionary<string, AnimationClip>();
+            Dictionary<string, Sprite[]> framesByAnimName = new Dictionary<string, Sprite[]>();
             int createdClips = 0;
             int skippedUnchangedClips = 0;
             int conflictClips = 0;
 
-            // PASO 2: Importar cada PNG de 01_Movimiento, 02_Combate y 03_Acciones
+            // PASO 2: Importar cada PNG de Movimiento, Combate y Acciones
             foreach (var item in inventory)
             {
-                if (item.categoria == "04_Proyectiles") continue;
+                if (item.categoria == "Proyectiles") continue;
 
                 string assetPath = $"{BASE_FOLDER}/{item.categoria}/{item.nombre}";
                 if (!File.Exists(assetPath))
@@ -121,6 +122,7 @@ namespace PrimalEcho.Editor
                     continue;
                 }
 
+                framesByAnimName[animName] = frames;
                 string clipPath = $"{ANIM_OUTPUT_FOLDER}/{animName}.anim";
                 AnimationClip clip = CreateOrUpdateAnimationClip(
                     clipPath,
@@ -141,11 +143,11 @@ namespace PrimalEcho.Editor
             // PASO 3: Crear / Actualizar Animator Controller (Assets/Arte/Animaciones/Kael/Kael.controller)
             AnimatorController controller = BuildKaelAnimatorController(CONTROLLER_PATH, clipsByAnimName);
 
-            // PASO 4: Proyectiles (04_Proyectiles)
-            ConfigureProjectiles(inventory, ref createdClips, ref skippedUnchangedClips, ref conflictClips);
+            // PASO 4: Configurar proyectiles
+            ConfigureProjectiles(inventory);
 
             // PASO 5: Integración con el Player existente en la escena
-            IntegrateWithScenePlayer(controller, clipsByAnimName);
+            IntegrateWithScenePlayer(controller, framesByAnimName);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -691,15 +693,11 @@ namespace PrimalEcho.Editor
             return t;
         }
 
-        private static void ConfigureProjectiles(
-            List<InventarioItem> inventory,
-            ref int createdClips,
-            ref int skippedClips,
-            ref int conflictClips)
+        private static void ConfigureProjectiles(List<InventarioItem> inventory)
         {
             foreach (var item in inventory)
             {
-                if (item.categoria != "04_Proyectiles") continue;
+                if (item.categoria != "Proyectiles") continue;
 
                 string assetPath = $"{BASE_FOLDER}/{item.categoria}/{item.nombre}";
                 if (!File.Exists(assetPath)) continue;
@@ -721,17 +719,6 @@ namespace PrimalEcho.Editor
 
                 if (sprites != null && sprites.Length > 0)
                 {
-                    string clipPath = $"{ANIM_OUTPUT_FOLDER}/{projName}.anim";
-                    CreateOrUpdateAnimationClip(
-                        clipPath,
-                        sprites,
-                        DEFAULT_FPS,
-                        false,
-                        ref createdClips,
-                        ref skippedClips,
-                        ref conflictClips
-                    );
-
                     CreateArrowPrefab(ARROW_PREFAB_PATH, sprites[0]);
                 }
             }
@@ -739,7 +726,7 @@ namespace PrimalEcho.Editor
 
         private static void CreateArrowPrefab(string prefabPath, Sprite arrowSprite)
         {
-            GameObject arrowGo = new GameObject("Arrow");
+            GameObject arrowGo = new GameObject("Flecha_de_Kael");
             try
             {
                 SpriteRenderer sr = arrowGo.AddComponent<SpriteRenderer>();
@@ -777,24 +764,14 @@ namespace PrimalEcho.Editor
 
         private static void IntegrateWithScenePlayer(
             AnimatorController controller,
-            Dictionary<string, AnimationClip> clips)
+            Dictionary<string, Sprite[]> framesByAnimName)
         {
-            Sprite defaultIdleSprite = null;
-            string idleSheetPath = $"{BASE_FOLDER}/01_Movimiento/Kael_Idle_06frames.png";
-            UnityEngine.Object[] idleAssets = AssetDatabase.LoadAllAssetsAtPath(idleSheetPath);
-            foreach (var obj in idleAssets)
-            {
-                if (obj is Sprite s && s.name == "Kael_Idle_0")
-                {
-                    defaultIdleSprite = s;
-                    break;
-                }
-            }
+            Sprite defaultIdleSprite = framesByAnimName.TryGetValue("Kael_Idle", out var idleFrames) ? idleFrames[0] : null;
 
             PlayerController existingPlayer = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
-            if (existingPlayer == null && File.Exists("Assets/Scenes/Plantillas_de_Nivel/SampleScene.unity"))
+            if (existingPlayer == null && File.Exists("Assets/Editor/Niveles/Plantillas/Plantilla_Base_de_Nivel.unity"))
             {
-                EditorSceneManager.OpenScene("Assets/Scenes/Plantillas_de_Nivel/SampleScene.unity");
+                EditorSceneManager.OpenScene("Assets/Editor/Niveles/Plantillas/Plantilla_Base_de_Nivel.unity");
                 existingPlayer = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
             }
             if (existingPlayer != null)
@@ -821,7 +798,7 @@ namespace PrimalEcho.Editor
                     sr.sprite = defaultIdleSprite;
                 }
 
-                FirstMapBuilder.UpdateKaelAnimationsMenu();
+                ApplyPlayerSprites(existingPlayer, framesByAnimName);
                 EditorUtility.SetDirty(playerGo);
                 EditorUtility.SetDirty(animator);
                 EditorUtility.SetDirty(driver);
@@ -850,6 +827,28 @@ namespace PrimalEcho.Editor
                     UnityEngine.Object.DestroyImmediate(kaelGo);
                 }
             }
+        }
+
+        private static void ApplyPlayerSprites(PlayerController player, Dictionary<string, Sprite[]> framesByAnimName)
+        {
+            if (!framesByAnimName.TryGetValue("Kael_Idle", out var idle) ||
+                !framesByAnimName.TryGetValue("Kael_Correr", out var run) ||
+                !framesByAnimName.TryGetValue("Kael_Salto", out var jump) ||
+                !framesByAnimName.TryGetValue("Kael_Aterrizaje", out var land) ||
+                !framesByAnimName.TryGetValue("Kael_Caida", out var fall) ||
+                !framesByAnimName.TryGetValue("Kael_Danio", out var hurt) ||
+                !framesByAnimName.TryGetValue("Kael_Muerte", out var death) ||
+                !framesByAnimName.TryGetValue("Kael_Victoria", out var victory) ||
+                !framesByAnimName.TryGetValue("Kael_Interactuar", out var spawn))
+            {
+                Debug.LogWarning("[KaelAnimationImporter] Faltan hojas de animación para actualizar los sprites del jugador.", player);
+                return;
+            }
+
+            Undo.RecordObject(player, "Actualizar sprites de Kael");
+            player.SetSprites(idle, run, jump, land, fall);
+            player.SetExtraSprites(hurt, death, victory, spawn);
+            EditorUtility.SetDirty(player);
         }
 
         private static void EnsureDirectory(string assetFolder)

@@ -5,24 +5,26 @@ Videojuego 2D de plataformas y acción en pixel art, hecho en **Unity 6 (6000.0.
 ## Abrir el proyecto
 1. Instala Unity **6000.0.38f1** con Unity Hub.
 2. Unity Hub → *Add project from disk* → selecciona esta carpeta.
-3. Abre `Assets/Scenes/Menu/Menu_Inicio.unity` y pulsa Play.
+3. Abre `Assets/Escenas/Menu/Menu_Inicio.unity` y pulsa Play.
 
 ## Carpetas del proyecto
 
-- **Escenas** en `Assets/Scenes`, agrupadas en `Menu`, `Cinematicas`, `Niveles` y `Plantillas_de_Nivel`.
-- **Arte y sonido** en `Assets/Arte`, `Assets/Cinematicas` y `Assets/Audio`. `Assets/Resources` contiene los recursos que el juego carga por nombre.
-- **Diseño de niveles** en `Assets/Niveles`, con `Mapas`, `Edicion` y `Materiales`. Las herramientas de Unity están en `Assets/Editor` y los generadores de mapas en `Tools/niveles`.
-- **Pósteres** en `Docs/Promocion` y respaldos locales de escenas en `Respaldos/Niveles`.
+- **Escenas** en Assets/Escenas. El menú abre el Tutorial, que lleva al Valle del Eco y luego a la Base Tecnológica.
+- **Plantillas y herramientas** en Assets/Editor/Niveles. Las plantillas del generador y de URP están en su subcarpeta Plantillas.
+- **Arte, audio y recursos** en Assets/Arte, Assets/Audio y Assets/Resources. Las carpetas Kael y Jefes reúnen sus recursos de juego.
+- **Diseño de niveles** en Assets/Niveles/Mapas y Assets/Niveles/Capas_Pintadas. Las paletas están en Assets/Tiles y los generadores en Tools/niveles.
+- **Configuración** en Assets/Configuracion comprende controles, renderizado 2D y el material físico de Kael.
+- **Código del juego** en `Assets/Scripts`, con `Kael`, `Enemigos`, `Jefes` e `Interfaz`. Esta última reúne `Menu_Principal` y `En_Partida`.
+- **Material de diseño y promoción** en `Docs/Referencias_Visuales` y `Docs/Promocion`. Los respaldos locales están en `Respaldos`.
 
 ## Niveles
-- **Nivel 1 · Valle del Eco** y **Nivel 2 · Templo de NÉMESIS**: los mapas de Musgo (.json) y los mapas de texto (.txt) están en `Assets/Niveles/Mapas`.
-- Menú **Primal Echo → Niveles** para generar o regenerar (tus cambios de tiles se conservan).
+- **Nivel 1 · Valle del Eco** y **Nivel 2 · Base Tecnológica**: los mapas de los tres niveles están en `Assets/Niveles/Mapas`.
+- En **Primal Echo → Niveles** están los comandos para abrir y construir los niveles actuales desde sus mapas JSON.
 - Leyenda y reglas de diseño en `Assets/Niveles/LEEME_Niveles.md`.
 
-## Cinemática de intro
-- Menú **Primal Echo → Cinemática → Generar cinemática de intro**: crea `Assets/Scenes/Cinematicas/Cinematica_Intro.unity` y el Timeline `Assets/Cinematicas/Intro/Intro_Primal_Echo.playable`, y coloca la cinemática después del menú en el orden de compilación.
-- Cuenta lo que pasa primero: NÉMESIS decide eliminar a la humanidad, la naturaleza recupera las ciudades y Kael repara a Kiro. Al terminar (o con Espacio / A) carga el tutorial.
-- Se edita en **Window → Sequencing → Timeline** con el objeto `Cinematica_Intro` seleccionado. Pistas propias (`Assets/Scripts/Cinematica`): **Narración** (texto del clip), **Plano** (imagen con paneo y zoom), **Fundido a negro** y **Deslizar**.
+## Cinemática del Valle del Eco
+
+La secuencia de Kael en el risco forma parte del Nivel 1. Sus imágenes están en Assets/Arte/Valle_del_Eco/Cinematica.
 
 ## Controles
 | Acción | Teclado | Control Xbox |
@@ -41,4 +43,4 @@ Videojuego 2D de plataformas y acción en pixel art, hecho en **Unity 6 (6000.0.
 
 Un ataque de lanza hacia abajo rebota al golpear a un enemigo o unas espinas. El rebote recupera el impulso aéreo y el doble salto.
 
-Las secuencias de estos movimientos están en la carpeta `Assets/Resources/KaelMovimiento` y usan los sprites de Kael.
+Las secuencias de estos movimientos están en la carpeta `Assets/Resources/Kael/Movimiento` y usan los sprites de Kael.

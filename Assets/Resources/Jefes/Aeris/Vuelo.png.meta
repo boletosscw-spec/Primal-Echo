@@ -1,6 +1,11 @@
 fileFormatVersion: 2
 guid: 03883914579a43f4834a5ab2bfa78442
 TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7716232118915705712
+    second: Blanco_Aeris
+  externalObjects: {}
   serializedVersion: 13
   mipmaps:
     enableMipMap: 0
@@ -16,9 +21,16 @@ TextureImporter:
     wrapV: 1
     wrapW: 1
   nPOTScale: 0
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 182.85714
+  spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
   alphaIsTransparency: 1
-  textureType: 0
+  textureType: 8
   textureShape: 1
   platformSettings:
   - serializedVersion: 4
@@ -39,6 +51,42 @@ TextureImporter:
     compressionQuality: 50
     crunchedCompression: 0
     overridden: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Blanco_Aeris
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 512
+        height: 384
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97cf810bb730499cb4edf309fef1c39f
+      internalID: 7716232118915705712
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      Blanco_Aeris: 7716232118915705712
   userData:
   assetBundleName:
   assetBundleVariant:

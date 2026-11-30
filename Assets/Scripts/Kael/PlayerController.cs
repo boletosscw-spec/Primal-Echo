@@ -1,9 +1,5 @@
-using System.Collections.Generic;
 using UnityEngine.InputSystem;
 using UnityEngine;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace PrimalEcho
 {
@@ -170,110 +166,15 @@ namespace PrimalEcho
             dash = InputSystem.actions.FindAction("Player/Dash", true);
             extraJumpsRemaining = maxExtraJumps;
 
-#if UNITY_EDITOR
-            EnsureEditorSpritesLoaded();
-#endif
             PrepareJumpFallLandArrays();
         }
 
         private void Start() => shooter = GetComponent<KaelShooter>();
 
-#if UNITY_EDITOR
         private void OnValidate()
         {
-            if (!Application.isPlaying)
-            {
-                EnsureEditorSpritesLoaded();
-            }
+            if (!Application.isPlaying) ApplyMinimumFrameRates();
         }
-
-        public void EnsureEditorSpritesLoaded()
-        {
-            const string basePath = "Assets/Arte/Sprites/Personajes/KaelSprites/HojasTransparentes/";
-
-            if (idleSprites == null || idleSprites.Length == 0)
-                idleSprites = LoadSpritesFromSheet(basePath + "KaelIdle_Transparente.png", "KaelIdle_Transparente", 40);
-
-            if (runSprites == null || runSprites.Length == 0)
-                runSprites = LoadSpritesFromSheet(basePath + "KaelRun_Transparente.png", "KaelRun_Transparente", 40);
-
-            Sprite[] allJump = LoadSpritesFromSheet(basePath + "KaelJump_Transparente.png", "KaelJump_Transparente", 40);
-            Sprite[] allLand = LoadSpritesFromSheet(basePath + "KaelLand_Transparente.png", "KaelLand_Transparente", 40);
-
-            if (allJump != null && allJump.Length >= 42)
-            {
-                if (jumpSprites == null || jumpSprites.Length == 0 || jumpSprites.Length == 49)
-                {
-                    // Frames 3..27: takeoff, upward ascent and mid-air apex tuck
-                    jumpSprites = SliceArray(allJump, 3, 27);
-                }
-                if (fallSprites == null || fallSprites.Length == 0)
-                {
-                    // Frames 28..41: mid-air descent with legs extended downward
-                    List<Sprite> fallList = new List<Sprite>(SliceArray(allJump, 28, 41));
-                    if (allLand != null && allLand.Length > 0)
-                    {
-                        fallList.Add(allLand[0]);
-                    }
-                    fallSprites = fallList.ToArray();
-                }
-            }
-
-            if (allLand != null && allLand.Length >= 5)
-            {
-                if (landSprites == null || landSprites.Length == 0)
-                {
-                    landSprites = allLand;
-                }
-            }
-
-            if (hurtSprites == null || hurtSprites.Length == 0)
-                hurtSprites = LoadSpritesFromSheet(basePath + "KaelHurt_Transparente.png", "KaelHurt_Transparente", 40);
-
-            if (deathSprites == null || deathSprites.Length == 0)
-                deathSprites = LoadSpritesFromSheet(basePath + "KaelDeath_Transparente.png", "KaelDeath_Transparente", 40);
-
-            if (victorySprites == null || victorySprites.Length == 0)
-                victorySprites = LoadSpritesFromSheet(basePath + "KaelVictory_Transparente.png", "KaelVictory_Transparente", 40);
-
-            if (spawnSprites == null || spawnSprites.Length == 0)
-                spawnSprites = LoadSpritesFromSheet(basePath + "KaelSpawn_Transparente.png", "KaelSpawn_Transparente", 40);
-
-            if (idleFrameRate < 18f) idleFrameRate = 20f;
-            if (runFrameRate < 24f) runFrameRate = 28f;
-            if (jumpFrameRate < 40f) jumpFrameRate = 48f;
-            if (fallFrameRate < 28f) fallFrameRate = 32f;
-            if (landFrameRate < 20f) landFrameRate = 24f;
-        }
-
-        private static Sprite[] LoadSpritesFromSheet(string path, string prefix, float minDimension)
-        {
-            Object[] allAssets = AssetDatabase.LoadAllAssetsAtPath(path);
-            if (allAssets == null || allAssets.Length == 0) return null;
-
-            List<Sprite> list = new List<Sprite>();
-            foreach (var a in allAssets)
-            {
-                if (a is Sprite s && s.name.StartsWith(prefix))
-                {
-                    if (s.rect.width >= minDimension && s.rect.height >= minDimension)
-                    {
-                        list.Add(s);
-                    }
-                }
-            }
-            list.Sort((a, b) => ExtractFrameIndex(a.name).CompareTo(ExtractFrameIndex(b.name)));
-            return list.ToArray();
-        }
-
-        private static int ExtractFrameIndex(string name)
-        {
-            int idx = name.LastIndexOf('_');
-            if (idx >= 0 && int.TryParse(name.Substring(idx + 1), out int val))
-                return val;
-            return 0;
-        }
-#endif
 
         private void PrepareJumpFallLandArrays()
         {
@@ -304,6 +205,11 @@ namespace PrimalEcho
                 activeLandSprites = landSprites;
             }
 
+            ApplyMinimumFrameRates();
+        }
+
+        private void ApplyMinimumFrameRates()
+        {
             if (idleFrameRate < 18f) idleFrameRate = 20f;
             if (runFrameRate < 24f) runFrameRate = 28f;
             if (jumpFrameRate < 40f) jumpFrameRate = 48f;

@@ -9,7 +9,7 @@ Revisión local: 12 de noviembre de 2026. Solo se modificó la PWA.
 - ProjectSettings/EditorBuildSettings.asset: escenas habilitadas.
 - Assets/Scripts/PlayerController.cs, KaelTraversal.cs, KaelSpear.cs y Niveles/KaelShooter.cs: movimiento y combate.
 - KaelHealth.cs, Niveles/KaelRespawn.cs y LevelHUD.cs: daño, reaparición, vida, fragmentos y cronómetro.
-- Niveles/RobotPatrol.cs, WaspFlyer.cs y CarnivorousPlant.cs: comportamientos enemigos.
+- Assets/Scripts/Enemigos/BlancoTutorial.cs define los dos blancos de práctica del tutorial.
 - KaelAnimationDriver.cs: bloqueo e interacción tienen animaciones; no se afirma una defensa efectiva ni un sistema de interacción terminado.
 
 Los sprites de game/static/game/img/desarrollo se copiaron de Assets/Sprites/Enemigos y Assets/Sprites/Environment/Relics. Se muestran como recursos, no como capturas. El arte anterior de la PWA se conserva; Kiro, Nara y Rex se identifican como ilustraciones sin integración confirmada.

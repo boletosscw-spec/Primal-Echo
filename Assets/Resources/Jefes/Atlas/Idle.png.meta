@@ -1,6 +1,11 @@
 fileFormatVersion: 2
 guid: 87691c63d2a54f94bfe743c9369f33d6
 TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6145785238112678931
+    second: Blanco_Atlas
+  externalObjects: {}
   serializedVersion: 13
   mipmaps:
     enableMipMap: 0
@@ -16,9 +21,16 @@ TextureImporter:
     wrapV: 1
     wrapW: 1
   nPOTScale: 0
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.04}
+  spritePixelsToUnits: 118.4
+  spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
   alphaIsTransparency: 1
-  textureType: 0
+  textureType: 8
   textureShape: 1
   platformSettings:
   - serializedVersion: 4
@@ -39,6 +51,42 @@ TextureImporter:
     compressionQuality: 50
     crunchedCompression: 0
     overridden: 0
-  userData: 
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Blanco_Atlas
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 512
+        height: 296
+      alignment: 9
+      pivot: {x: 0.5, y: 0.04}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c25da9a0c1f1400799118f8bc2e76ee4
+      internalID: 6145785238112678931
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      Blanco_Atlas: 6145785238112678931
+  userData:
   assetBundleName: 
   assetBundleVariant: 

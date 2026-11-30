@@ -13,6 +13,8 @@ namespace PrimalEcho
     /// </summary>
     public sealed class SincronizacionPartida : MonoBehaviour
     {
+        private const string EscenaIntroLegada = "Cinematica_Intro";
+        private const string EscenaBaseLegada = "Nivel_02_Templo_Nemesis";
         private const string PrefCheckpoint = "PrimalEcho_Checkpoint_v1";
         private const string PrefNivelActual = "PrimalEcho_NivelActual_v1";
         private const string PrefCheckpointNivel = "PrimalEcho_CheckpointNivel_v1";   // escena a la que pertenece el checkpoint
@@ -57,7 +59,7 @@ namespace PrimalEcho
         public static string UltimoCheckpoint => Instancia != null ? Instancia.ultimoCheckpoint : PlayerPrefs.GetString(PrefCheckpoint, "");
 
         /// <summary>Escena donde se quedó el jugador ("" si no hay partida).</summary>
-        public static string NivelGuardado => Instancia != null ? Instancia.ultimoNivel : PlayerPrefs.GetString(PrefNivelActual, "");
+        public static string NivelGuardado => Instancia != null ? Instancia.ultimoNivel : NormalizarNivelGuardado(PlayerPrefs.GetString(PrefNivelActual, ""));
 
         /// <summary>Lo pone el menú al elegir "Continuar": al cargar el nivel, Kael aparece en su último checkpoint.</summary>
         public static bool ContinuarEnCheckpoint { get; set; }
@@ -174,8 +176,9 @@ namespace PrimalEcho
             Restaurado = false;
             bool continuar = ContinuarEnCheckpoint;
             ContinuarEnCheckpoint = false;
+            string escenaCheckpoint = NormalizarNivelGuardado(PlayerPrefs.GetString(PrefCheckpointNivel, ""));
             if (continuar && EsEscenaJugable(escena.name) && !string.IsNullOrEmpty(ultimoCheckpoint)
-                && (PlayerPrefs.GetString(PrefCheckpointNivel, "") == escena.name || PlayerPrefs.GetString(PrefCheckpointNivel, "") == ""))
+                && (escenaCheckpoint == escena.name || string.IsNullOrEmpty(escenaCheckpoint)))
                 RestaurarCheckpoint(ultimoCheckpoint);
             if (EsEscenaJugable(escena.name))
             {
@@ -410,13 +413,13 @@ namespace PrimalEcho
 
             if (!string.IsNullOrEmpty(datos.nivelActual))
             {
-                ultimoNivel = datos.nivelActual;
+                ultimoNivel = NormalizarNivelGuardado(datos.nivelActual);
                 PlayerPrefs.SetString(PrefNivelActual, ultimoNivel);
             }
 
             ultimoCheckpoint = datos.checkpoint ?? "";
             PlayerPrefs.SetString(PrefCheckpoint, ultimoCheckpoint);
-            if (!string.IsNullOrEmpty(datos.nivelActual)) PlayerPrefs.SetString(PrefCheckpointNivel, datos.nivelActual);
+            if (!string.IsNullOrEmpty(datos.nivelActual)) PlayerPrefs.SetString(PrefCheckpointNivel, ultimoNivel);
 
             jefesDerrotados.Clear();
             if (datos.jefesDerrotados != null)
@@ -461,7 +464,7 @@ namespace PrimalEcho
         private void CargarEstadoLocal()
         {
             ultimoCheckpoint = PlayerPrefs.GetString(PrefCheckpoint, "");
-            ultimoNivel = PlayerPrefs.GetString(PrefNivelActual, "");
+            ultimoNivel = NormalizarNivelGuardado(PlayerPrefs.GetString(PrefNivelActual, ""));
             jefesDerrotados.Clear();
             jefesDerrotados.AddRange(LeerJefesPrefs());
         }
@@ -493,7 +496,14 @@ namespace PrimalEcho
             PlayerPrefs.Save();
         }
 
+        internal static string NormalizarNivelGuardado(string escena) => escena switch
+        {
+            EscenaIntroLegada => "Nivel_00_Tutorial",
+            EscenaBaseLegada => "Nivel_02_Base_Tecnologica",
+            _ => escena
+        };
+
         private static bool EsEscenaJugable(string escena) =>
-            !string.IsNullOrEmpty(escena) && escena != "Menu_Inicio" && escena != "Cinematica_Intro";
+            !string.IsNullOrEmpty(escena) && escena != "Menu_Inicio" && escena != EscenaIntroLegada;
     }
 }

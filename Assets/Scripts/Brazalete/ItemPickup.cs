@@ -134,7 +134,7 @@ namespace PrimalEcho
     }
 
     // Núcleos de centinela: cada JEFE suelta uno al caer (Atlas en el Nivel 1, Aeris en el Nivel 2) y el Rex tres.
-    // Los centinelas pesados (si se usan) sueltan uno. Así LANZA II y FLECHAS II siempre se pueden comprar.
+    // Los jefes dejan los núcleos para las mejoras de lanza y flechas.
     internal static class ItemDrops
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -147,8 +147,7 @@ namespace PrimalEcho
         private static void Drop(EnemyHealth enemy)
         {
             int cores = enemy.GetComponent<CentinelaRex>() ? 3
-                : enemy.GetComponent<Atlas>() || enemy.GetComponent<Aeris>() ? 1
-                : enemy.TryGetComponent(out CentinelaTerrestre walker) && walker.Heavy ? 1 : 0;
+                : enemy.GetComponent<Atlas>() || enemy.GetComponent<Aeris>() ? 1 : 0;
             if (cores == 0) return;
             // Se deja en el suelo debajo del enemigo (Aeris muere volando: el núcleo no debe quedar en el aire)
             Vector2 origin = enemy.transform.position + Vector3.up;

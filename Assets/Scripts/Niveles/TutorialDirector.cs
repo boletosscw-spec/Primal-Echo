@@ -11,7 +11,7 @@ namespace PrimalEcho
     //  · Cada instrucción se da por cumplida cuando Kael hace de verdad la acción; hasta entonces
     //    una barrera de energía cierra el paso a la siguiente zona.
     //  · Los enemigos del tutorial no se mueven ni atacan: son blancos de práctica.
-    // Las posiciones (en tiles) corresponden a Tools/niveles/tutorial_musgo.py: si cambias el mapa, ajusta los pasos.
+    // Las posiciones (en tiles) corresponden a Tools/niveles/nivel0_tutorial.py: si cambias el mapa, ajusta los pasos.
     public sealed class TutorialDirector : MonoBehaviour
     {
         private const string SceneName = "Nivel_00_Tutorial";
@@ -36,7 +36,7 @@ namespace PrimalEcho
         private bool dashed, braceletOpened, groundAlive = true, flyerAlive = true;
         private float enFosoDesde = -1f;
 
-        // Foso bajo las piedras que se derrumban (ver tutorial_musgo.py: G(147,153,8) y DERRUMBE(147,153,15))
+        // Foso bajo las piedras que se derrumban (ver nivel0_tutorial.py: G(147,153,8) y DERRUMBE(147,153,15))
         private const float FosoX0 = 147f, FosoX1 = 153f, FosoAltura = 11f;
         private static readonly Vector2 RiscoSeguro = new Vector2(144.5f, 15.05f);
 
@@ -154,7 +154,7 @@ namespace PrimalEcho
             if (Time.unscaledTime >= nextEnemyScan)
             {
                 nextEnemyScan = Time.unscaledTime + 0.2f;
-                FreezeEnemies();
+                ActualizarBlancos();
             }
 
             // Haz de las barreras: late mientras están cerradas
@@ -192,35 +192,14 @@ namespace PrimalEcho
             player.transform.position = destino;
         }
 
-        // Blancos de práctica: sin IA ni daño por contacto; el terrestre además no se desplaza con los golpes.
-        private void FreezeEnemies()
+        private void ActualizarBlancos()
         {
-            bool ground = false, flyer = false;
-            foreach (var enemy in FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None))
+            groundAlive = flyerAlive = false;
+            foreach (var blanco in FindObjectsByType<BlancoTutorial>(FindObjectsSortMode.None))
             {
-                if (enemy.TryGetComponent(out CentinelaTerrestre walker))
-                {
-                    ground = true;
-                    if (walker.enabled)
-                    {
-                        walker.enabled = false;
-                        if (enemy.TryGetComponent(out Rigidbody2D rb)) rb.constraints |= RigidbodyConstraints2D.FreezePositionX;
-                        foreach (var hazard in enemy.GetComponentsInChildren<ContactHazard>(true)) hazard.CanDealDamage = () => false;
-                    }
-                }
-                else if (enemy.TryGetComponent(out CentinelaVolador wings))
-                {
-                    flyer = true;
-                    if (wings.enabled)
-                    {
-                        wings.enabled = false;
-                        foreach (var hazard in enemy.GetComponentsInChildren<ContactHazard>(true)) hazard.CanDealDamage = () => false;
-                    }
-                }
-                else if (enemy.GetComponent<RobotPatrol>() != null) ground = true;   // aún sin convertir
-                else flyer = true;
+                if (blanco.Tipo == TipoBlancoTutorial.Terrestre) groundAlive = true;
+                else flyerAlive = true;
             }
-            groundAlive = ground; flyerAlive = flyer;
         }
 
         private void OnGUI()

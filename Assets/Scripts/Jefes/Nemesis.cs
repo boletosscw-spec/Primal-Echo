@@ -641,7 +641,7 @@ namespace PrimalEcho
             c.visual = vis.transform;
             var sr = vis.AddComponent<SpriteRenderer>();
             sr.sortingOrder = -5;   // detrás de los bloques del techo: al abrirse queda escondida
-            Sprite dibujo = ProyectilesJefe.Cargar("Nemesis", "Compuerta", null, c.alto) ?? ProyectilesJefe.Cargar("Aeris", "Compuerta", null, c.alto);
+            Sprite dibujo = ProyectilesJefe.Cargar("Aeris", "Compuerta", null, c.alto);
             if (dibujo != null) sr.sprite = dibujo;
             else { sr.sprite = JefeBase.Cuadro; sr.color = new Color(0.3f, 0.34f, 0.4f); vis.transform.localScale = new Vector3(1.1f, c.alto, 1f); }
             c.objetivo = c.actual = cerrada ? 0f : 1f;
@@ -952,8 +952,8 @@ namespace PrimalEcho
         {
             var e = Base("Eco_Rex", new Vector2(x, piso));
             e.tipo = Tipo.Rex; e.dir = dir; e.piso = piso; e.min = min; e.max = max; e.vel = 15f * vel; e.tAviso = 0.9f / vel;
-            e.aviso = Hoja("CentinelaRex", "Rex_Gruñido", 512f / 296f, 2.6f, new Vector2(0.5f, 12f / 296f));
-            e.ataque = Hoja("CentinelaRex", "Rex_Embestida", 512f / 296f, 2.6f, new Vector2(0.5f, 12f / 296f));
+            e.aviso = Hoja("Jefes/Centinela_Rex", "Rex_Gruñido", 512f / 296f, 2.6f, new Vector2(0.5f, 12f / 296f));
+            e.ataque = Hoja("Jefes/Centinela_Rex", "Rex_Embestida", 512f / 296f, 2.6f, new Vector2(0.5f, 12f / 296f));
             var b = e.gameObject.AddComponent<BoxCollider2D>(); b.size = new Vector2(2.6f, 1.6f); b.offset = new Vector2(0f, 0.8f);
             e.Hazard(b);
             e.sr.transform.localScale = new Vector3(dir, 1f, 1f);

@@ -1,29 +1,14 @@
-# Niveles de Primal Echo (Primal 1.1)
+# Niveles de Primal Echo
 
-Los mapas de texto y los mapas de Musgo están en `Assets/Niveles/Mapas`. Los datos de edición y los prefabs pintados a mano están en `Assets/Niveles/Edicion`. Para generarlos o actualizarlos usa **Primal Echo → Niveles** y el comando del nivel correspondiente. El constructor copia `SampleScene` (Kael, cámara, parallax y luz global), repinta el mapa con la **Tile Palette de Jungla** y coloca enemigos y objetos. `SampleScene` no se modifica.
+En **Primal Echo → Niveles** están los comandos para abrir las escenas y construir los niveles desde los mapas JSON. El constructor lee los catálogos de arte y reutiliza la plantilla de Assets/Editor/Niveles/Plantillas al crear una escena. Assets/Niveles/Capas_Pintadas guarda los prefabs pintados del tutorial y del Valle.
 
-## Leyenda (1 carácter = 1 tile)
+| Nivel | Generador en Tools/niveles | Mapa en Assets/Niveles/Mapas |
+| --- | --- | --- |
+| Tutorial · Claro del Despertar | nivel0_tutorial.py | Nivel_00_Tutorial.json |
+| Valle del Eco | nivel1_valle_del_eco.py | Nivel_01_Valle_del_Eco.json |
+| Base Tecnológica | nivel2_base_tecnologica.py | Nivel_02_Base_Tecnologica.json |
 
-| Carácter | Qué es |
-| --- | --- |
-| `#` | Tierra de jungla con césped (autotiling). |
-| `=` | Piedra de ruinas gris. |
-| `-` | Rama: se atraviesa saltando desde abajo. |
-| `%` | Piedra que se derrumba al pisarla. |
-| `J` | Géiser: columna de agua de 5 tiles que levanta a Kael. |
-| `^` | Planta espinosa: hace daño y permite pogo con la lanza hacia abajo. |
-| `:` | Pared de cueva al fondo, sin colisión. |
-| `G` | Compuerta de la arena de emboscada. |
-| `E` | Robot centinela: 4 de vida, 2 lanzazos. |
-| `B` | Robot pesado: 10 de vida, 2 de daño. |
-| `W` | Avispa voladora: 2 de vida. |
-| `K` | Planta carnívora fija: 4 de vida. |
-| `C` | Checkpoint con farola. Toma los nombres de las líneas `@checkpoint`, en orden. |
-| `o` | Fragmento de eco (opcional). |
-| `F` | Fruta de la selva: consumible que cura 1 corazón (máximo 3). |
-| `M` | Chip de memoria. Toma título y texto de las líneas `@chip TITULO|Texto`, en orden. |
-| `T` | Árbol grande de fondo. |
-| `P` / `X` | Inicio / salida. Si hay `@siguiente`, la salida carga ese nivel. |
+El arte de la Base Tecnológica está en Assets/Arte/Base_Tecnologica. Su guía y los créditos de los recursos están en Docs.
 
 ## Alcance de Kael (valores actuales de PlayerController)
 
@@ -35,17 +20,3 @@ Los mapas de texto y los mapas de Musgo están en `Assets/Niveles/Mapas`. Los da
 | Géiser | ~7–9 de alto, más el doble salto |
 
 El salto en pared no es obligatorio en ninguna parte: es un atajo.
-
-Para validar los mapas con la física simulada de Kael y estimar la duración:
-
-```
-cd Tools/niveles
-python3 jsim.py ../../Assets/Niveles/Mapas/*.txt
-```
-
-| Nivel | Experto | Primera vez |
-| --- | --- | --- |
-| Nivel 1 · Valle del Eco (448×32) | ~1,7 min | ~2,8–3,7 min |
-| Nivel 2 · Templo de NÉMESIS (461×40) | ~3,0 min | ~5–6,5 min |
-
-El mapa del Valle se dibuja en `Tools/niveles/nivel1.py`. Sus líneas `@reliquia nombre x y ancho` sitúan el arte ambiental en unidades del mapa. `@cueva_valle` indica las cuatro coordenadas X entre las que se mezclan los fondos al entrar y salir de la cueva.

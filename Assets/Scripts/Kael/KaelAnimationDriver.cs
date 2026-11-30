@@ -73,7 +73,7 @@ namespace PrimalEcho
             {
                 motionClips = new AnimationClip[ClipNames.Length];
                 for (int i = 1; i < ClipNames.Length; i++)
-                    motionClips[i] = Resources.Load<AnimationClip>("KaelMovimiento/" + ClipNames[i]);
+                    motionClips[i] = Resources.Load<AnimationClip>("Kael/Movimiento/" + ClipNames[i]);
             }
 
 #if UNITY_EDITOR
@@ -86,7 +86,7 @@ namespace PrimalEcho
             if (arrowPrefab == null)
             {
                 arrowPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Prefabs/Arrow.prefab"
+                    "Assets/Prefabs/Flecha_de_Kael.prefab"
                 );
             }
 #endif

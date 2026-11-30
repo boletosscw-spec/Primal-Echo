@@ -4,7 +4,7 @@ namespace PrimalEcho
 {
     // Degradado en las orillas del fondo negro de la cueva para que el cambio bosque -> cueva no se vea
     // como un corte recto. Crea dos franjas (izquierda y derecha) que van del color del fondo a transparente.
-    // Lo agrega Nivel1MusgoBuilder al objeto "Fondo_Cueva"; la textura se genera al iniciar.
+    // Lo agrega ConstructorNivelesMusgo al objeto "Fondo_Cueva"; la textura se genera al iniciar.
     public sealed class DegradadoCueva : MonoBehaviour
     {
         [SerializeField] private float x0, x1, y0, y1;

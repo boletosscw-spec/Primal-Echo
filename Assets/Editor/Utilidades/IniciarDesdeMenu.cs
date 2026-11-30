@@ -8,7 +8,7 @@ using UnityEditor.SceneManagement;
 public static class IniciarDesdeMenu
 {
     private const bool Activo = true;
-    private const string Menu = "Assets/Scenes/Menu/Menu_Inicio.unity";
+    private const string Menu = "Assets/Escenas/Menu/Menu_Inicio.unity";
 
     static IniciarDesdeMenu()
     {

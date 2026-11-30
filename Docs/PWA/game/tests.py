@@ -22,7 +22,7 @@ class GamePortalTests(TestCase):
     def test_public_progress_and_local_resources(self):
         response = self.client.get('/')
         self.assertContains(response, 'Valle del Eco')
-        self.assertContains(response, 'Templo de NÉMESIS')
+        self.assertContains(response, 'Base Tecnológica')
         self.assertContains(response, 'name="usuario"')
         self.assertContains(response, 'name="password1"')
         self.check_resources(response)

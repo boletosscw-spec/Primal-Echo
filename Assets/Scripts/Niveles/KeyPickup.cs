@@ -43,7 +43,7 @@ namespace PrimalEcho
             LabKey.Has = true;
             SincronizacionPartida.Guardar();
             Sonidos.Play("llave_recoger", 0.75f, 1f, transform.position, 0f);
-            LevelHUD.Notify("¡Llave de la base obtenida! Con ella se abre la puerta de la base de NÉMESIS", 5f);
+            LevelHUD.Notify("¡Llave de la base obtenida! Con ella se abre la puerta de la Base Tecnológica", 5f);
             Destroy(gameObject);
         }
     }
